@@ -643,3 +643,34 @@ AGATE: ✅ VERDE (0 regla(s) bloqueante(s) con fallas)
 **Context**: AMENDMENT-1 — CONSTRUCTION U1 / Build and Test. Commit + push previo.
 
 ---
+
+## Amendment 1 — U1 Build and Test: aprobada
+**Timestamp**: 2026-12-17T14:11:06Z
+**User Input**: "aprobado"
+**AI Response**: "Build and Test de U1 aprobado. U1 cerrada. Inicia U2 (omnicanal + iframe instalable)."
+**Context**: AMENDMENT-1 — CONSTRUCTION U1 → U2
+
+---
+
+## Amendment 1 — U2 Functional Design: plan y preguntas
+**Timestamp**: 2026-12-17T14:12:26Z
+**AI Prompt**: "Plan de Functional Design de U2 con 15 preguntas en bfi-docs/construction/plans/u2-omnicanal-iframe-functional-design-plan.md (hilo por canal, bot en canales, opciones por canal, no texto, ventana 24 h, fallos de envío, acuses, credenciales, varios canales, personalización, orígenes, versionado, identify, arranque, compatibilidad)."
+**User Response**: "(pendiente)"
+**Context**: AMENDMENT-1 — CONSTRUCTION U2 / Functional Design. U1 cerrada (Build and Test aprobado).
+
+---
+
+## Amendment 1 — U2 Functional Design: respuestas
+**Timestamp**: 2026-12-17T14:13:59Z
+**User Input**: "todas las recomendadas"
+**AI Response**: "Q1-Q15 = A. Sin ambigüedades pendientes. Se generan domain-entities, business-rules, business-logic-model y frontend-components de U2."
+**Context**: AMENDMENT-1 — CONSTRUCTION U2 / Functional Design
+
+---
+
+## Amendment 1 — U2 Functional Design: artefactos generados
+**Timestamp**: 2026-12-17T14:40:00Z
+**AI Response**: "Generados domain-entities.md (Channel, ChannelInbound, OutboundDelivery, WidgetConfig, WidgetVersion, ampliación aditiva de Conversation), business-rules.md (BR-IN, BR-OUT, BR-CH, BR-WG, BR-EM, BR-RT-03, alertas y errores), business-logic-model.md (3 flujos, algoritmos puros para PBT, trazabilidad) y frontend-components.md (embed.js, página del iframe, cambios aditivos del widget). Plan 8/8 [x]. Commit + push antes de la puerta."
+**Context**: AMENDMENT-1 — CONSTRUCTION U2 / Functional Design (puerta de aprobación)
+
+---
