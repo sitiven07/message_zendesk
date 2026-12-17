@@ -22,6 +22,11 @@ export default tseslint.config(
     },
   },
   {
+    // U2: instalador para páginas de terceros (script clásico, sin módulos).
+    files: ["apps/widget/public/*.js"],
+    languageOptions: { sourceType: "script", globals: { ...globals.browser } },
+  },
+  {
     files: ["*.config.{js,mjs,ts}", "scripts/**/*.{js,mjs}"],
     languageOptions: { globals: { ...globals.node } },
   },

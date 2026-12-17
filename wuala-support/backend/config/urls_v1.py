@@ -5,6 +5,8 @@ from django.urls import path
 from apps.alerts import api_v1 as alerts
 from apps.contracts import api_v1 as contracts
 from apps.integrations import api_v1 as integrations
+from apps.omnichannel import api_v1 as channels
+from apps.widgets import api_v1 as widgets
 
 urlpatterns = [
     path("alerts/", alerts.AlertListView.as_view(), name="v1-alerts"),
@@ -40,5 +42,21 @@ urlpatterns = [
     path("contracts/<str:key>/disable", contracts.ContractDisableView.as_view(), name="v1-contract-disable"),
     path("contracts/<str:key>/validate", contracts.ContractValidateView.as_view(), name="v1-contract-validate"),
     path("contracts/<str:key>/execute", contracts.ContractExecuteView.as_view(), name="v1-contract-execute"),
+    # U2: omnicanal
+    path("channels/", channels.ChannelListView.as_view(), name="v1-channels"),
+    path("channels/<int:pk>/", channels.ChannelDetailView.as_view(), name="v1-channel"),
+    path("channels/<str:kind>/webhook/", channels.ChannelWebhookView.as_view(), name="v1-channel-webhook"),
+    path(
+        "conversations/<int:pk>/deliveries",
+        channels.ConversationDeliveriesView.as_view(),
+        name="v1-conversation-deliveries",
+    ),
+    # U2: widgets instalables
+    path("widgets/", widgets.WidgetListView.as_view(), name="v1-widgets"),
+    path("widgets/<int:pk>/", widgets.WidgetDetailView.as_view(), name="v1-widget"),
+    path("widgets/<int:pk>/publish", widgets.WidgetPublishView.as_view(), name="v1-widget-publish"),
+    path("widgets/<int:pk>/rollback", widgets.WidgetRollbackView.as_view(), name="v1-widget-rollback"),
+    path("widgets/<int:pk>/versions", widgets.WidgetVersionsView.as_view(), name="v1-widget-versions"),
+    path("widget/<str:key>/config", widgets.PublicConfigView.as_view(), name="v1-widget-config"),
     path("ops/metrics", integrations.OpsMetricsView.as_view(), name="v1-ops-metrics"),
 ]

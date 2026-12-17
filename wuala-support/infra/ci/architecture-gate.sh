@@ -68,7 +68,7 @@ models = files("*/models.py", "*/models/*.py")
 api_layer = files("*/views.py", "*/views/*.py", "*/api/*.py", "*/consumers.py", "*/serializers.py", "*/serializers/*.py")
 serializers = files("*/serializers.py", "*/serializers/*.py", "*/api/serializers*.py")
 # Adaptadores salientes de este stack: cliente OpenAPI de Wuala y cliente del LLM.
-# amendment-1: callbacks salientes y notificación a Slack.
+# amendment-1: callbacks salientes y notificación a Slack. U2: Graph API de Meta (WhatsApp/Messenger).
 adapters = [
     p
     for p in (
@@ -76,6 +76,7 @@ adapters = [
         APPS / "knowledge" / "ai.py",
         APPS / "integrations" / "callbacks.py",
         APPS / "alerts" / "notify.py",
+        APPS / "omnichannel" / "adapters" / "graph.py",
     )
     if p.exists()
 ]
@@ -223,12 +224,21 @@ def cross_app_imports(path: Path):
 app_modules = [p for p in files("*/*.py", "*/*/*.py") if "tests" not in p.parts and "management" not in p.parts]
 report("AGATE-15", "imports entre apps solo por fachada", app_modules, [v for p in app_modules for v in cross_app_imports(p)])
 
-ingest_files = [p for p in (APPS / "integrations" / "ingest.py", APPS / "integrations" / "api_v1.py") if p.exists()]
+ingest_files = [
+    p
+    for p in (
+        APPS / "integrations" / "ingest.py",
+        APPS / "integrations" / "api_v1.py",
+        APPS / "omnichannel" / "ingest.py",  # U2: webhook de Meta
+        APPS / "omnichannel" / "api_v1.py",
+    )
+    if p.exists()
+]
 report(
     "AGATE-16",
     "ingesta sin httpx ni cliente OpenAPI (sin I/O externo en la petición)",
     ingest_files,
-    grep(ingest_files, r"^\s*(import httpx|from httpx)|OpenAPIClient|get_wuala_client"),
+    grep(ingest_files, r"^\s*(import httpx|from httpx)|OpenAPIClient|get_wuala_client|\.send\(|graph\.post"),
 )
 
 routes_src = (SETTINGS / "settings.py").read_text("utf-8")
@@ -248,20 +258,37 @@ report("AGATE-17", "toda tarea enrutada a una cola", tasks, unrouted)
 
 # ------------------------------------------------------------------ frontend (FE-QA-06 adaptado)
 vitest = ROOT / "vitest.config.ts"
-fe_targets = [p for p in (vitest, ROOT / "packages/support-sdk/src/messages.ts", ROOT / "apps/agent-desk/src/store.ts") if p.exists()]
+FE_PURE = (
+    "packages/support-sdk/src/messages.ts",
+    "apps/agent-desk/src/store.ts",
+    "apps/widget/src/theme.ts",  # U2
+    "apps/widget/src/embedBridge.ts",  # U2: seguridad del postMessage
+)
+fe_targets = [p for p in (vitest, *(ROOT / m for m in FE_PURE)) if p.exists()]
 fe_problems = []
 if vitest.exists():
     cfg = vitest.read_text("utf-8")
-    for mod in ("packages/support-sdk/src/messages.ts", "apps/agent-desk/src/store.ts"):
+    for mod in FE_PURE:
         if not re.search(re.escape(mod) + r'"\s*:\s*\{[^}]*branches:\s*100', cfg):
             fe_problems.append(f"vitest.config.ts: falta umbral branches:100 para {mod}")
-for test in ("packages/support-sdk/src/messages.test.ts", "apps/agent-desk/src/store.test.ts", "apps/agent-desk/src/api.test.ts"):
+for test in (
+    "packages/support-sdk/src/messages.test.ts",
+    "apps/agent-desk/src/store.test.ts",
+    "apps/agent-desk/src/api.test.ts",
+    "apps/widget/src/embedBridge.test.ts",
+    "apps/widget/src/embed.test.ts",
+):
     if not (ROOT / test).exists():
         fe_problems.append(f"falta {test}")
 api_test = ROOT / "apps/agent-desk/src/api.test.ts"
 if api_test.exists() and "msw" not in api_test.read_text("utf-8"):
     fe_problems.append("api.test.ts no usa MSW (HTTP real prohibido)")
-report("FE-QA-06", "100 % ramas en messages/store exigido por Vitest + MSW en api", fe_targets if len(fe_targets) == 3 else [], fe_problems)
+report(
+    "FE-QA-06",
+    "100 % ramas en lógica pura crítica (messages/store/theme/embedBridge) exigido por Vitest + MSW en api",
+    fe_targets if len(fe_targets) == 1 + len(FE_PURE) else [],
+    fe_problems,
+)
 
 print()
 print("AGATE:", "❌ FALLA" if failures else "✅ VERDE", f"({failures} regla(s) bloqueante(s) con fallas)")

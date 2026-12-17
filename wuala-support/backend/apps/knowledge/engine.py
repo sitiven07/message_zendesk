@@ -265,8 +265,37 @@ def _on_unknown(conv, text, value):
     show_main_menu(conv)
 
 
+TEXT_ONLY_NOTICE = "Por ahora solo puedo leer texto 🙏"
+
+
+def reprompt_text_only(conv: Conversation):
+    """
+    U2 (BR-IN-09): el cliente envió foto/audio/ubicación… El bot avisa que solo lee texto y
+    repite la última pregunta con opciones (o el menú si no la hay). No cambia el estado.
+    """
+    if conv.bot_state in ("awaiting_ai", "awaiting_operation"):
+        services.post_bot_message(conv, f"{TEXT_ONLY_NOTICE}. Sigo revisando tu caso ⏳")
+        return
+    last = (
+        conv.messages.filter(sender_type="bot", payload__has_key="options")
+        .order_by("-id")
+        .only("body", "payload")
+        .first()
+    )
+    if last is None:
+        services.post_bot_message(conv, f"{TEXT_ONLY_NOTICE}.")
+        show_main_menu(conv)
+        return
+    services.post_bot_message(conv, f"{TEXT_ONLY_NOTICE}. {last.body}", options=last.payload["options"])
+
+
+def _on_start(conv, text, value):
+    """Conversación abierta sin bot (p. ej. canal externo, U2): el primer mensaje recibe el saludo."""
+    start(conv)
+
+
 STATE_HANDLERS = {
-    "start": _on_unknown,
+    "start": _on_start,
     "main_menu": _on_main_menu,
     "topic_menu": _on_topic_menu,
     "collect_order": _on_collect_order,

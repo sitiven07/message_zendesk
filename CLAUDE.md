@@ -3,8 +3,8 @@
 Plataforma de soporte de Wuala (chat en tiempo real, bot con base de conocimiento, correcciones en la API de Wuala vía OpenAPI). Idioma: **español** en documentación y comunicación. Workflow BFI: estado en `bfi-docs/bfi-state.md`, bitácora en `bfi-docs/audit.md` (solo anexar).
 
 ## Estructura
-- `wuala-support/backend/`: Django 5.2 ASGI + DRF + Channels + Celery (`apps/conversations`, `apps/knowledge`, `apps/integrations`, `apps/alerts`, `apps/contracts`, `config/`). API v1 en `/api/v1/` (`config/urls_v1.py`), OpenAPI en `/api/docs/`
-- `wuala-support/apps/widget`, `apps/agent-desk`: React + Vite · `packages/support-sdk`: cliente WS y tipos
+- `wuala-support/backend/`: Django 5.2 ASGI + DRF + Channels + Celery (`apps/conversations`, `apps/knowledge`, `apps/integrations`, `apps/alerts`, `apps/contracts`, `apps/omnichannel`, `apps/widgets`, `config/`). API v1 en `/api/v1/` (`config/urls_v1.py`), OpenAPI en `/api/docs/`
+- `wuala-support/apps/widget` (incluye `public/embed.js` y el bundle del iframe `vite.embed.config.ts`), `apps/agent-desk`: React + Vite · `packages/support-sdk`: cliente WS y tipos
 - `wuala-support/infra/ci/architecture-gate.sh` (AGATE) · `.gitlab-ci.yml` · `scripts/` (dev, smoke)
 - `bfi-docs/`: documentación (nunca código) · `wuala-support.bak-20261216/`: respaldo previo al hardening (no tocar)
 - Repositorio git (P9 reemplazada en amendment-1): remoto `origin` = https://github.com/sitiven07/message_zendesk.git, rama `main`. Se hace commit + push antes de presentar cada puerta de aprobación. `.bfi/`, `.claude/` y el respaldo quedan fuera (.gitignore). Nunca subir `.env`/`.env.local`.
@@ -13,11 +13,11 @@ Plataforma de soporte de Wuala (chat en tiempo real, bot con base de conocimient
 ```powershell
 .\scripts\dev.ps1 setup                          # venv + deps con hashes + npm + migrate + demo
 .\scripts\dev.ps1 run                            # :8000 backend · :5173 widget · :5174 panel (ana / wuala1234)
-cd backend; .venv\Scripts\python -m pytest -q    # 336 tests (Postgres+Redis: TEST_DATABASE_URL y TEST_REDIS_URL)
+cd backend; .venv\Scripts\python -m pytest -q    # 446 tests (Postgres+Redis: TEST_DATABASE_URL y TEST_REDIS_URL)
 cd backend; .venv\Scripts\python -m coverage run -m pytest -q; .venv\Scripts\python ..\scripts\coverage_gate.py   # NFR-M5
-npm test                                         # Vitest, 57 tests (umbral 100 % ramas)
-backend\.venv\Scripts\python scripts\smoke_e2e.py   # E2E real, 13 escenarios
-backend\.venv\Scripts\python scripts\bt_smoke.py     # BT-SMOKE de un stack levantado (compose: 21; dev: --rabbit "")
+npm test                                         # Vitest, 78 tests (umbral 100 % ramas; embed.js < 5 KB)
+backend\.venv\Scripts\python scripts\smoke_e2e.py   # E2E real, 19 escenarios
+backend\.venv\Scripts\python scripts\bt_smoke.py     # BT-SMOKE de un stack levantado (compose: 25; dev: --rabbit "")
 sh infra/ci/architecture-gate.sh                 # AGATE, < 1 s
 npm run build; npm run lint; npm run format:check; npm run typecheck
 cd backend; .venv\Scripts\python -m ruff check . ..\scripts; .venv\Scripts\python -m ruff format --check . ..\scripts

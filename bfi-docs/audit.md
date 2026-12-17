@@ -690,3 +690,28 @@ AGATE: ✅ VERDE (0 regla(s) bloqueante(s) con fallas)
 **Context**: AMENDMENT-1 — CONSTRUCTION U2 / Code Generation (puerta del plan)
 
 ---
+
+## Amendment 1 — U2 Code Generation: aprobación del plan
+**Timestamp**: 2026-12-17T15:00:00Z
+**User Input**: "aprobado"
+**AI Response**: "Plan de 22 pasos aprobado. Inicia la Parte 2 (generación)."
+**Context**: AMENDMENT-1 — CONSTRUCTION U2 / Code Generation
+
+---
+
+## Amendment 1 — U2 Code Generation: generación completa (Parte 2)
+**Timestamp**: 2026-12-17T16:30:00Z
+**AI Response**: "Plan 22/22 [x]. Creados 47 archivos (apps/omnichannel, apps/widgets, migración 0002 de conversaciones, 6 archivos de tests backend, embed.js + iframe del widget y 4 tests Vitest); modificados 27, todos aditivos. Ritual de cierre: pytest 446 passed en SQLite y 446 passed en Postgres 16 + Redis 7 (Docker); coverage_gate 41 archivos críticos en verde; ruff check/format limpio (148 archivos); manage.py check y makemigrations --check sin cambios; spectacular --validate --fail-on-warn exit 0; Vitest 78 passed; eslint, prettier, tsc y build OK; smoke_e2e 19/19; AGATE verde. bt_smoke.py gana 4 chequeos de U2 (embed.js, alta/publicación, configuración pública, frame con CSP única) que se ejecutan en Build and Test. Resumen en construction/u2-omnicanal-iframe/code/code-summary.md. Commit + push antes de la puerta."
+**Context**: AMENDMENT-1 — CONSTRUCTION U2 / Code Generation (puerta de aprobación)
+
+**Salida AGATE (verbatim, cola)**:
+```
+✅ AGATE-15 imports entre apps solo por fachada (95 objetivo(s))
+✅ AGATE-16 ingesta sin httpx ni cliente OpenAPI (sin I/O externo en la petición) (4 objetivo(s))
+✅ AGATE-17 toda tarea enrutada a una cola (6 objetivo(s))
+✅ FE-QA-06 100 % ramas en lógica pura crítica (messages/store/theme/embedBridge) exigido por Vitest + MSW en api (5 objetivo(s))
+
+AGATE: ✅ VERDE (0 regla(s) bloqueante(s) con fallas)
+```
+
+---

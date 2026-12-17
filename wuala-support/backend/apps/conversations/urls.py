@@ -4,6 +4,7 @@ from . import views
 
 urlpatterns = [
     path("widget/session/", views.widget_session),
+    path("widget/customer/", views.widget_identify),
     path("conversations/", views.conversation_list),
     path("conversations/<int:pk>/messages/", views.conversation_messages),
     path("conversations/<int:pk>/events/", views.conversation_events),

@@ -177,6 +177,48 @@ def main() -> int:
 
     check("GET /api/v1/contracts/ (caché + ETag)", catalog_etag)
 
+    # ------------------------------------------------------------ U2: widget instalable (iframe)
+    check(
+        "GET widget /embed.js (loader)",
+        lambda: expect(httpx.get(f"{widget}/embed.js", timeout=TIMEOUT), 200, "WualaSupport"),
+    )
+    embed: dict = {}
+
+    def widget_publish() -> str:
+        sup = {"Authorization": f"Bearer {jwt(api, 'admin')}"}
+        draft = {"allowed_origins": ["https://bt-smoke.example"]}
+        resp = httpx.post(
+            f"{api}/api/v1/widgets/", json={"name": "BT smoke", "draft": draft}, headers=sup, timeout=TIMEOUT
+        )
+        expect(resp, 201, "wk_")
+        pub = httpx.post(f"{api}/api/v1/widgets/{resp.json()['id']}/publish", headers=sup, timeout=TIMEOUT)
+        expect(pub, 200, '"version"')
+        embed["key"] = resp.json()["public_key"]
+        return f"widget {embed['key'][:7]}… publicado v{pub.json()['version']}"
+
+    check("POST /api/v1/widgets/ + publish (supervisor)", widget_publish)
+
+    def public_config() -> str:
+        url = f"{api}/api/v1/widget/{embed['key']}/config"
+        first = httpx.get(url, timeout=TIMEOUT)
+        expect(first, 200, '"on_primary"')
+        assert "allowed_origins" not in first.text, "la configuración pública expone orígenes"
+        again = httpx.get(url, headers={"If-None-Match": first.headers["etag"]}, timeout=TIMEOUT)
+        assert again.status_code == 304, again.status_code
+        return "200 · sin orígenes · ETag → 304"
+
+    check("GET /api/v1/widget/{key}/config (pública)", public_config)
+
+    def frame() -> str:
+        resp = httpx.get(f"{widget}/embed/frame/{embed['key']}/", timeout=TIMEOUT)
+        expect(resp, 200, "ws-embed-config")
+        csp = resp.headers.get_list("content-security-policy")
+        assert len(csp) == 1, f"se esperaba una sola CSP, hay {len(csp)}"
+        assert "frame-ancestors https://bt-smoke.example" in csp[0], csp[0]
+        return "200 · CSP única con frame-ancestors del origen publicado"
+
+    check("GET widget /embed/frame/{key}/ (proxy, CSP)", frame)
+
     if args.rabbit:
         check(
             "GET RabbitMQ UI (anunciada por compose)",

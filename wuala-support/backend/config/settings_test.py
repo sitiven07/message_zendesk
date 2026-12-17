@@ -37,3 +37,15 @@ INTEGRATION_PLATFORM = {  # noqa: F405
     "CALLBACK_ALLOW_HOSTS": [],
     "SLACK_ALERT_WEBHOOK_URL": "",
 }
+# Omnicanal (U2): Graph API simulada y sin esperas entre reintentos.
+CHANNELS_PLATFORM = {  # noqa: F405
+    **CHANNELS_PLATFORM,  # noqa: F405
+    "MOCK_TRANSPORT": True,
+    "SEND_RETRY_BASE_S": 0.0,
+    "SEND_RETRY_CAP_S": 0.0,
+    "PROCESS_RETRY_BASE_S": 0.0,
+    "PROCESS_RETRY_CAP_S": 0.0,
+}
+WIDGET_PUBLIC_URL = "http://localhost:5173"
+WIDGET_DEV_SERVER = False
+CONSOLE_ORIGIN = "http://localhost:5174"

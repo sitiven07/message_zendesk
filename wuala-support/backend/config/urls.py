@@ -3,6 +3,8 @@ from django.contrib import admin
 from django.urls import include, path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
+from apps.widgets import views as widgets
+
 from .health import health, ready
 
 if settings.ADMIN_REQUIRE_MFA:
@@ -23,6 +25,8 @@ urlpatterns = [
     path("api/v1/", include("config.urls_v1")),
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
     path("api/docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="api-docs"),
+    # U2: página del iframe del widget (publicada por el origen del widget vía proxy).
+    path("embed/frame/<str:key>/", widgets.frame, name="widget-frame"),
 ]
 
 if settings.DEBUG:

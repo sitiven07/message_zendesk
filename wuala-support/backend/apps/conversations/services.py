@@ -31,7 +31,7 @@ class ServiceError(Exception):
         self.message = message or code
 
 
-CONV_RELATED = ("customer", "category", "topic", "assigned_agent__user")
+CONV_RELATED = ("customer", "category", "topic", "assigned_agent__user", "channel")
 
 
 def get_conversation(conversation_id, *, lock: bool = False) -> Conversation:
@@ -63,6 +63,28 @@ def log_event(conv: Conversation, kind: str, **data) -> ConversationEvent:
     return ev
 
 
+# ---------------------------------------------------------------- hooks de salida (U2)
+_PUBLIC_MESSAGE_HOOKS: list = []
+_HOOK_SENDERS = (Message.Sender.BOT, Message.Sender.AGENT)
+
+
+def on_public_message(hook) -> None:
+    """
+    Registra `hook(message)`, invocado tras el commit por cada mensaje público NUEVO del bot o
+    de un agente (BR-OUT-02). El núcleo no conoce los canales: omnichannel se suscribe aquí.
+    """
+    if hook not in _PUBLIC_MESSAGE_HOOKS:
+        _PUBLIC_MESSAGE_HOOKS.append(hook)
+
+
+def _fire_public_message(msg: Message) -> None:
+    for hook in list(_PUBLIC_MESSAGE_HOOKS):
+        try:
+            hook(msg)
+        except Exception:  # noqa: BLE001 - un hook nunca rompe la conversación
+            log.exception("Hook de mensaje público falló (msg=%s)", msg.id)
+
+
 def _store_message(conv: Conversation, **fields) -> tuple[Message, bool]:
     """Guarda el mensaje; si `client_msg_id` ya existe devuelve el original (idempotente)."""
     client_msg_id = fields.get("client_msg_id")
@@ -85,6 +107,13 @@ def _store_message(conv: Conversation, **fields) -> tuple[Message, bool]:
         else realtime.conv_public_group(conv.id)
     )
     realtime.publish(group, "message.new", data)
+    if (
+        _PUBLIC_MESSAGE_HOOKS
+        and conv.channel_id
+        and msg.visibility == Message.Visibility.PUBLIC
+        and msg.sender_type in _HOOK_SENDERS
+    ):
+        transaction.on_commit(lambda: _fire_public_message(msg))
     return msg, True
 
 
@@ -126,12 +155,28 @@ def open_conversation(
     external_id: str = "",
     context: dict | None = None,
     start_bot: bool = True,
+    channel=None,
+    external_thread_id: str = "",
+    customer: Customer | None = None,
 ) -> Conversation:
-    """`context` y `start_bot` son aditivos (U1): un caso abierto por integración no pasa por el bot."""
+    """
+    `context` y `start_bot` son aditivos (U1): un caso abierto por integración no pasa por el bot.
+    `channel`, `external_thread_id` y `customer` son aditivos (U2): un canal externo reutiliza
+    el cliente de su número (BR-IN-07).
+    """
     from apps.knowledge import engine
 
-    customer = Customer.objects.create(name=name, email=email or "", phone=phone or "", external_id=external_id or "")
-    conv = Conversation.objects.create(customer=customer, last_message_at=timezone.now(), context=dict(context or {}))
+    if customer is None:
+        customer = Customer.objects.create(
+            name=name, email=email or "", phone=phone or "", external_id=external_id or ""
+        )
+    conv = Conversation.objects.create(
+        customer=customer,
+        last_message_at=timezone.now(),
+        context=dict(context or {}),
+        channel=channel,
+        external_thread_id=external_thread_id[:64],
+    )
     log_event(conv, "conversation.opened")
     if start_bot:
         engine.start(conv)
@@ -139,10 +184,68 @@ def open_conversation(
     return conv
 
 
+def find_thread_conversation(channel_id: int, thread_id: str) -> Conversation | None:
+    """
+    BR-IN-07: conversación que recibe un mensaje de un hilo externo.
+    Abierta → esa; resuelta esperando CSAT → esa (el bot lo toma como calificación);
+    en otro caso None (el llamador abre una nueva).
+    """
+    last = (
+        Conversation.objects.filter(channel_id=channel_id, external_thread_id=thread_id)
+        .order_by("-id")
+        .only("id", "status", "bot_state")
+        .first()
+    )
+    if last is None:
+        return None
+    if last.status in Conversation.OPEN_STATUSES:
+        return last
+    if last.status == Conversation.Status.RESOLVED and last.bot_state == "csat":
+        return last
+    return None
+
+
+def find_customer(external_id: str) -> Customer | None:
+    """Cliente existente por id externo (canal + número), para reutilizarlo (Q1)."""
+    return Customer.objects.filter(external_id=external_id).order_by("-id").first() if external_id else None
+
+
+IDENTITY_FIELDS = ("name", "email", "external_id")
+
+
+@transaction.atomic
+def update_customer_identity(conversation_id, *, name: str = "", email: str = "", external_id: str = "") -> Customer:
+    """
+    BR-WG-07: datos que pasa la página anfitriona (`WualaSupport.identify`). Quedan marcados
+    como NO verificados (`context.identity_verified = false`) y nunca otorgan permisos.
+    """
+    conv = get_conversation(conversation_id, lock=True)
+    customer = conv.customer
+    changed = []
+    for field, value in (("name", name), ("email", email), ("external_id", external_id)):
+        if value and getattr(customer, field) != value:
+            setattr(customer, field, value)
+            changed.append(field)
+    if changed:
+        customer.save(update_fields=changed)
+    if changed or "identity_verified" not in conv.context:
+        conv.context = {**conv.context, "identity_verified": False}
+        conv.save(update_fields=["context", "updated_at"])
+        log_event(conv, "customer.identified", fields=changed, verified=False)
+        publish_conversation(conv)
+    return customer
+
+
 @transaction.atomic
 def post_customer_message(
-    conversation_id, *, body: str, value: str | None = None, client_msg_id: str | None = None
+    conversation_id,
+    *,
+    body: str,
+    value: str | None = None,
+    client_msg_id: str | None = None,
+    media: dict | None = None,
 ) -> Message:
+    """`media` es aditivo (U2, BR-IN-09): mensaje no textual de un canal externo, sin descarga."""
     from apps.knowledge import engine
 
     body = (body or "").strip()
@@ -152,14 +255,18 @@ def post_customer_message(
         raise ServiceError("too_long", "El mensaje es demasiado largo")
 
     conv = get_conversation(conversation_id, lock=True)
-    payload = {"value": value} if value else {}
+    payload: dict = {"value": value} if value else {}
+    if media:
+        payload["media"] = media
     msg, created = _store_message(
         conv, sender_type=Message.Sender.CUSTOMER, body=body, payload=payload, client_msg_id=client_msg_id
     )
     if not created:
         return msg  # reintento: no volver a procesar
 
-    if conv.status in (Conversation.Status.BOT, Conversation.Status.RESOLVED, Conversation.Status.CLOSED):
+    if media and conv.status == Conversation.Status.BOT:
+        engine.reprompt_text_only(conv)
+    elif conv.status in (Conversation.Status.BOT, Conversation.Status.RESOLVED, Conversation.Status.CLOSED):
         engine.handle(conv, body, value)
     elif conv.status == Conversation.Status.QUEUED:
         realtime.publish(realtime.AGENTS_GROUP, "queue.changed", conversation_dict(conv))

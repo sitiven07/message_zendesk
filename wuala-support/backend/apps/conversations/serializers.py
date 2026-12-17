@@ -49,6 +49,10 @@ def conversation_dict(c: Conversation, *, staff: bool = True) -> dict:
                 "queued_at": c.queued_at.isoformat() if c.queued_at else None,
                 "assigned_at": c.assigned_at.isoformat() if c.assigned_at else None,
                 "csat": c.csat,
+                # U2 (aditivo): canal de origen; null = widget sin clave.
+                "channel": (
+                    {"id": c.channel_id, "kind": c.channel.kind, "name": c.channel.name} if c.channel_id else None
+                ),
             }
         )
     return data
@@ -64,6 +68,18 @@ class WidgetSessionSerializer(serializers.Serializer):
     phone = serializers.CharField(max_length=30, required=False, allow_blank=True)
     external_id = serializers.CharField(max_length=64, required=False, allow_blank=True)
     resume_token = serializers.CharField(required=False, allow_blank=True)
+    # U2 (aditivo): widget instalable. Sin clave, la sesión es idéntica a la anterior (P10).
+    widget_key = serializers.CharField(max_length=20, required=False, allow_blank=True)
+    host_origin = serializers.CharField(max_length=300, required=False, allow_blank=True)
+
+
+class IdentifySerializer(serializers.Serializer):
+    """BR-WG-07: datos que pasa la página anfitriona; se guardan como NO verificados."""
+
+    token = serializers.CharField(max_length=500)
+    name = serializers.CharField(max_length=120, required=False, allow_blank=True)
+    email = serializers.EmailField(max_length=254, required=False, allow_blank=True)
+    external_id = serializers.CharField(max_length=64, required=False, allow_blank=True)
 
 
 class CustomerSerializer(serializers.ModelSerializer):

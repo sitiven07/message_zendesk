@@ -23,6 +23,17 @@ THRESHOLDS: dict[str, float] = {
     "apps/integrations/inbox.py": 90,
     "apps/contracts/*.py": 90,
     "apps/alerts/*.py": 90,
+    # U2: omnicanal y widgets
+    "apps/omnichannel/adapters/*.py": 95,
+    "apps/omnichannel/ingest.py": 95,
+    "apps/omnichannel/inbound.py": 90,
+    "apps/omnichannel/outbound.py": 90,
+    "apps/omnichannel/services.py": 90,
+    "apps/omnichannel/api_v1.py": 90,
+    "apps/widgets/schema.py": 95,
+    "apps/widgets/services.py": 90,
+    "apps/widgets/api_v1.py": 90,
+    "apps/widgets/views.py": 90,
 }
 
 

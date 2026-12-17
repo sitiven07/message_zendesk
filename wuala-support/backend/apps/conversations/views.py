@@ -1,3 +1,5 @@
+import logging
+
 from django.conf import settings
 from django.db.models import Avg, Count, F, Q
 from django.utils import timezone
@@ -15,11 +17,14 @@ from . import services
 from .models import CannedResponse, Conversation, Message
 from .serializers import (
     CannedResponseSerializer,
+    IdentifySerializer,
     WidgetSessionSerializer,
     conversation_dict,
     event_dict,
     message_dict,
 )
+
+security = logging.getLogger("security")
 
 
 def _int_param(request, name: str, default: int | None, *, minimum: int = 1, maximum: int | None = None):
@@ -53,17 +58,69 @@ def widget_session(request):
     """Inicia (o reanuda) la conversación del widget y devuelve el token del WebSocket."""
     s = WidgetSessionSerializer(data=request.data)
     s.is_valid(raise_exception=True)
+    widget_key = s.validated_data.get("widget_key") or ""
+    extra = _widget_extra(request, widget_key, s.validated_data.get("host_origin") or "") if widget_key else {}
     resume = s.validated_data.get("resume_token")
     if resume:
         conv_id = read_widget_token(resume)
         if conv_id and Conversation.objects.filter(pk=conv_id).exclude(status=Conversation.Status.CLOSED).exists():
             return Response({"token": resume, "conversation_id": conv_id, "resumed": True})
-    data = {k: v for k, v in s.validated_data.items() if k != "resume_token"}
-    conv = services.open_conversation(**data)
+    data = {k: v for k, v in s.validated_data.items() if k not in ("resume_token", "widget_key", "host_origin")}
+    conv = services.open_conversation(**data, **extra)
     return Response(
         {"token": make_widget_token(conv.id), "conversation_id": conv.id, "resumed": False},
         status=status.HTTP_201_CREATED,
     )
+
+
+def _widget_extra(request, widget_key: str, host_origin: str) -> dict:
+    """
+    BR-WG-06 (ajuste 2 del plan): con clave, el `Origin` debe ser el del widget y la página
+    anfitriona (`host_origin`, informada por el iframe) uno de los orígenes publicados.
+    La barrera fuerte es frame-ancestors (navegador); esto es defensa adicional.
+    """
+    from apps.widgets import services as widgets
+
+    entry = widgets.lookup(widget_key)
+    if entry is None:
+        return _deny(404, "widget_not_found", "El widget no existe o no está publicado.")
+    if not widgets.widget_origin_ok(request.headers.get("Origin", "")) or not widgets.origin_allowed(
+        entry, host_origin
+    ):
+        security.warning(
+            "Sesión de widget rechazada por origen",
+            extra={"event": "widget_origin_denied", "widget": widget_key, "host_origin": host_origin[:120]},
+        )
+        return _deny(403, "origin_not_allowed", "Este chat no está habilitado en este sitio.")
+    from apps.omnichannel.models import Channel
+
+    return {
+        "channel": Channel.objects.get(pk=entry["channel_id"]),
+        "context": {"origin": host_origin[:300], "widget_key": widget_key},
+    }
+
+
+def _deny(status_code: int, code: str, message: str):
+    from rest_framework.exceptions import APIException
+
+    exc = APIException(detail={"code": code, "detail": message})
+    exc.status_code = status_code
+    raise exc
+
+
+@api_view(["PATCH"])
+@permission_classes([AllowAny])
+@throttle_classes([WidgetThrottle])
+def widget_identify(request):
+    """BR-WG-07: `WualaSupport.identify(...)` desde el iframe (token del widget). Datos no verificados."""
+    s = IdentifySerializer(data=request.data)
+    s.is_valid(raise_exception=True)
+    conv_id = read_widget_token(s.validated_data["token"])
+    if not conv_id or not Conversation.objects.filter(pk=conv_id).exclude(status=Conversation.Status.CLOSED).exists():
+        return Response({"detail": "Sesión no válida."}, status=status.HTTP_403_FORBIDDEN)
+    data = {k: s.validated_data.get(k, "") for k in ("name", "email", "external_id")}
+    customer = services.update_customer_identity(conv_id, **data)
+    return Response({"name": customer.name, "verified": False})
 
 
 @api_view(["GET"])

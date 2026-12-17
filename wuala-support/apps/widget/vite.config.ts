@@ -12,6 +12,8 @@ export default defineConfig({
     proxy: {
       "/api": { target: backend, changeOrigin: true },
       "/ws": { target: backend.replace(/^http/, "ws"), ws: true, changeOrigin: true },
+      // U2: la página del iframe del widget instalable la genera el backend (frame-ancestors).
+      "/embed/frame": { target: backend, changeOrigin: true },
     },
   },
 });

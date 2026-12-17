@@ -182,6 +182,42 @@ Para publicar una versión nueva (supervisor), `POST /api/v1/contracts/`. La def
 
 Producción: `FIELD_ENCRYPTION_KEY` (Fernet; cifra los secretos de firma en reposo) es **obligatoria**. El worker debe escuchar `-Q default,ai,integrations,ingest,callbacks`.
 
+## Omnicanal y widget instalable (U2)
+
+Un mismo bot y una misma consola atienden tres canales: el **widget web** (iframe instalable), **WhatsApp Cloud API** y **Facebook Messenger**. Cada conversación queda ligada a su canal y a su hilo (`external_thread_id`), y las respuestas de agentes y del bot vuelven por el canal de origen.
+
+### Widget instalable (iframe)
+
+1. Un supervisor crea el widget (`POST /api/v1/widgets/`) con un borrador: tema, textos, avatar y `allowed_origins` (orígenes exactos o `https://*.dominio`).
+2. Publica (`POST /api/v1/widgets/{id}/publish`). Cada publicación crea una versión con historial y se puede revertir con `POST …/rollback` `{"version": n}`.
+3. Pega el snippet que devuelve la API (campo `snippet`) en el sitio:
+
+```html
+<script src="https://widget.tu-dominio.com/embed.js" data-widget="wk_xxxxxxxxxxxxxxxx" async></script>
+```
+
+- `embed.js` (< 5 KB) dibuja el lanzador en un shadow root cerrado y carga el iframe `/embed/frame/<clave>/` solo al abrirlo. El frame lo genera el backend con `Content-Security-Policy: frame-ancestors <orígenes publicados>`, así que **solo los sitios publicados pueden incrustarlo**.
+- API de la página: `WualaSupport.open()`, `close()`, `on(evento, fn)` e `identify({name, email, external_id})`. Los datos identificados se marcan como **no verificados**.
+- El tema es cerrado: los colores se validan con contraste WCAG AA y el texto sobre el color primario se calcula solo.
+- `GET /api/v1/widget/{clave}/config` es público y cacheable (ETag, 60 s). Nunca expone los orígenes.
+- El widget sin clave (`:5173/`) sigue funcionando igual que antes.
+
+### WhatsApp y Messenger
+
+1. Crea el canal (`POST /api/v1/channels/`) con `kind` (`whatsapp` o `messenger`), `external_id` (phone_number_id o page_id) y los **nombres** de las variables de entorno que guardan sus secretos: `token_env`, `app_secret_env` y `verify_token_env`. Los valores nunca se guardan en la base de datos.
+2. En Meta, configura el webhook `https://api.tu-dominio.com/api/v1/channels/{whatsapp|messenger}/webhook/` con el verify token. Cada POST se valida con `X-Hub-Signature-256` (HMAC del app secret).
+3. La ingesta solo valida, deduplica y encola (cola `ingest`, sin I/O externo). El envío va por la cola `integrations` con rate limit, circuit breaker, bulkhead (`RATE_META`, `BULKHEAD_META`) y 5 reintentos con jitter.
+
+Reglas operativas:
+- **Opciones del bot**: en WhatsApp, hasta 3 → botones, de 4 a 10 → lista y más de 10 → texto numerado. En Messenger, hasta 13 respuestas rápidas.
+- **Adjuntos**: se registran como mensaje descriptivo y el bot pide texto.
+- **Ventana de 24 h** cerrada: la entrega queda `blocked_window` y el agente recibe una nota interna.
+- **Estados de entrega**: los acuses (`sent → delivered → read`) son monótonos y se ven en la consola (`GET /api/v1/conversations/{id}/deliveries`).
+- **Alertas**: `channel.delivery_failed` (reintentos agotados), `channel.misconfigured` (credenciales o permisos; se resuelve sola con el siguiente envío correcto) y `channel.signature_invalid`.
+- **Contrapresión**: más de `CHANNELS_INBOUND_MAX_PENDING` eventos pendientes → 503 con `Retry-After` (Meta reintenta).
+
+Variables: `META_GRAPH_BASE`, `CHANNELS_*` (timeouts, reintentos, ventana, límites), `RATE_META`, `BULKHEAD_META`, `WIDGET_PUBLIC_URL` (origen del widget; la sesión con clave exige ese `Origin`) y `CONSOLE_ORIGIN` (vista previa). En local, `CHANNELS_MOCK_TRANSPORT=1` simula la Graph API; está **prohibido en producción**.
+
 ## IA
 
 `AI_PROVIDER=kb` responde con el artículo más relevante (gratis, determinista). `AI_PROVIDER=anthropic` + `ANTHROPIC_API_KEY` redacta la respuesta usando **solo** el artículo. Si la IA falla, responde con el artículo.
@@ -204,9 +240,9 @@ Comandos `{"type": …, "ref": n}` → confirmación `{"type":"ack","ref":n,"ok"
 ## Calidad
 
 ```bash
-make test       # pytest (+ cobertura) y Vitest (100 % de ramas exigido en messages.ts y store.ts)
+make test       # pytest (+ cobertura) y Vitest (100 % de ramas exigido en messages.ts, store.ts, theme.ts y embedBridge.ts)
 make lint       # ruff, eslint, prettier, tsc
-make smoke      # E2E real: uvicorn + SQLite temporal; cliente, agentes e integraciones por HTTP/WS (13 escenarios)
+make smoke      # E2E real: uvicorn + SQLite temporal; cliente, agentes e integraciones por HTTP/WS (19 escenarios)
 make gate       # puerta de arquitectura (infra/ci/architecture-gate.sh)
 make cov-gate   # cobertura por archivo crítico (tras make test-backend)
 make lock       # regenera los locks universales con hashes (requiere `pip install uv`)

@@ -42,6 +42,11 @@ class Conversation(models.Model):
     )
     escalation_reason = models.CharField(max_length=255, blank=True)
     csat = models.PositiveSmallIntegerField(null=True, blank=True)
+    # U2 (aditivo): canal de origen y su hilo externo (teléfono / PSID). null = widget sin clave (P10).
+    channel = models.ForeignKey(
+        "omnichannel.Channel", null=True, blank=True, on_delete=models.SET_NULL, related_name="conversations"
+    )
+    external_thread_id = models.CharField(max_length=64, blank=True)
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -56,6 +61,7 @@ class Conversation(models.Model):
             models.Index(fields=["status", "priority", "queued_at"], name="conv_queue_idx"),
             models.Index(fields=["assigned_agent", "status"], name="conv_agent_idx"),
             models.Index(fields=["status", "last_message_at"], name="conv_activity_idx"),
+            models.Index(fields=["channel", "external_thread_id", "status"], name="conv_thread_idx"),
         ]
 
     def __str__(self):

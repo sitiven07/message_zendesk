@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>{{ title }}</title>
+    {% if dev %}
+    <script type="module" nonce="{{ nonce }}">
+      import RefreshRuntime from "/@react-refresh";
+      RefreshRuntime.injectIntoGlobalHook(window);
+      window.$RefreshReg$ = () => {};
+      window.$RefreshSig$ = () => (type) => type;
+      window.__vite_plugin_react_preamble_installed__ = true;
+    </script>
+    <script type="module" src="/@vite/client" nonce="{{ nonce }}"></script>
+    <script type="module" src="/src/embed-main.tsx" nonce="{{ nonce }}"></script>
+    {% else %}
+    <link rel="stylesheet" href="/assets/widget-embed.css" />
+    <script type="module" src="/assets/widget-embed.js" nonce="{{ nonce }}"></script>
+    {% endif %}
+  </head>
+  <body class="ws-embed">
+    <div id="root"></div>
+    {{ boot|json_script:"ws-embed-config" }}
+  </body>
+</html>

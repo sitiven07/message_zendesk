@@ -69,6 +69,8 @@ INSTALLED_APPS = [
     "apps.integrations",
     "apps.alerts",
     "apps.contracts",
+    "apps.omnichannel",
+    "apps.widgets",
 ]
 
 MIDDLEWARE = [
@@ -224,6 +226,11 @@ CELERY_TASK_ROUTES = {
     "apps.integrations.tasks.deliver_callback": {"queue": "callbacks"},
     "apps.alerts.tasks.*": {"queue": "callbacks"},
     "apps.contracts.tasks.*": {"queue": "ingest"},
+    # U2: entrada de Meta por la cola de ingesta; salida a canales por la de callbacks.
+    "apps.omnichannel.tasks.process_channel_inbound": {"queue": "ingest"},
+    "apps.omnichannel.tasks.requeue_stale_channel_inbound": {"queue": "ingest"},
+    "apps.omnichannel.tasks.deliver_message": {"queue": "callbacks"},
+    "apps.omnichannel.tasks.purge_channel_data": {"queue": "default"},
     "apps.knowledge.tasks.*": {"queue": "ai"},
     "apps.integrations.tasks.*": {"queue": "integrations"},
     "apps.conversations.tasks.*": {"queue": "default"},
@@ -255,6 +262,14 @@ CELERY_BEAT_SCHEDULE = {
     },
     "purge-contract-data": {
         "task": "apps.contracts.tasks.purge_contract_data",
+        "schedule": 86400.0,
+    },
+    "requeue-stale-channel-inbound": {
+        "task": "apps.omnichannel.tasks.requeue_stale_channel_inbound",
+        "schedule": 60.0,
+    },
+    "purge-channel-data": {
+        "task": "apps.omnichannel.tasks.purge_channel_data",
         "schedule": 86400.0,
     },
 }
@@ -359,9 +374,38 @@ INTEGRATION_PLATFORM = {
     "ALERT_SILENCE_S": int(env("ALERT_SILENCE_S", "300")),
 }
 
+# --- Omnicanal (amendment-1, U2) ----------------------------------------------------
+# Las credenciales de Meta NUNCA van aquí: cada Channel guarda el NOMBRE de su variable.
+CHANNELS_PLATFORM = {
+    "META_GRAPH_BASE": env("META_GRAPH_BASE", "https://graph.facebook.com/v21.0"),
+    "META_CONNECT_TIMEOUT_S": float(env("META_CONNECT_TIMEOUT_S", "3")),
+    "META_READ_TIMEOUT_S": float(env("META_READ_TIMEOUT_S", "10")),
+    "WINDOW_HOURS": int(env("CHANNELS_WINDOW_HOURS", "24")),
+    "SEND_RETRIES": int(env("CHANNELS_SEND_RETRIES", "5")),
+    "SEND_RETRY_BASE_S": float(env("CHANNELS_SEND_RETRY_BASE_S", "2")),
+    "SEND_RETRY_CAP_S": float(env("CHANNELS_SEND_RETRY_CAP_S", "60")),
+    "PROCESS_RETRIES": int(env("CHANNELS_PROCESS_RETRIES", "3")),
+    "PROCESS_RETRY_BASE_S": float(env("CHANNELS_PROCESS_RETRY_BASE_S", "1")),
+    "PROCESS_RETRY_CAP_S": float(env("CHANNELS_PROCESS_RETRY_CAP_S", "10")),
+    "INBOUND_MAX_PENDING": int(env("CHANNELS_INBOUND_MAX_PENDING", "1000")),
+    "INBOUND_MAX_BYTES": int(env("CHANNELS_INBOUND_MAX_BYTES", str(256 * 1024))),
+    # Transporte simulado de Meta (pruebas y smoke). Prohibido en producción.
+    "MOCK_TRANSPORT": env_bool("CHANNELS_MOCK_TRANSPORT", False),
+}
+if CHANNELS_PLATFORM["MOCK_TRANSPORT"] and not IS_LOCAL:
+    raise ImproperlyConfigured("CHANNELS_MOCK_TRANSPORT solo se permite con DJANGO_ENV=local")
+
+# --- Widget instalable (amendment-1, U2) ---------------------------------------------
+# Origen público del widget: sirve /embed.js, /embed/frame/<key>/ (proxy al backend) y /assets.
+WIDGET_PUBLIC_URL = env("WIDGET_PUBLIC_URL", "http://localhost:5173" if IS_LOCAL else "").rstrip("/")
+# En dev la página del iframe carga el entry de Vite (/@vite/client + /src/embed-main.tsx).
+WIDGET_DEV_SERVER = env_bool("WIDGET_DEV_SERVER", False) and IS_LOCAL
+# Origen de la consola (vista previa en vivo del widget; U3).
+CONSOLE_ORIGIN = env("CONSOLE_ORIGIN", "http://localhost:5174" if IS_LOCAL else "").rstrip("/")
+
 SPECTACULAR_SETTINGS = {
     "TITLE": "Wuala Support API",
-    "DESCRIPTION": "API v1: integraciones (tokens, webhook), contratos de validación con Wuala y alertas.",
+    "DESCRIPTION": "API v1: integraciones (tokens, webhook), contratos con Wuala, alertas, canales y widgets.",
     "VERSION": "1.0.0",
     "SCHEMA_PATH_PREFIX": r"/api/v1",
     "SERVE_INCLUDE_SCHEMA": False,

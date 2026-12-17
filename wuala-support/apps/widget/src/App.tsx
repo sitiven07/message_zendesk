@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Chat } from "./Chat";
 import { type Session, loadSession, saveSession, startSession } from "./session";
 
+type StartFormData = { name: string; email: string; phone: string; external_id: string };
+
 const FULL_PAGE = new URLSearchParams(location.search).get("mode") === "full";
 
 export default function App() {
@@ -54,8 +56,16 @@ export default function App() {
   );
 }
 
-function StartForm({ onStarted }: { onStarted: (s: Session) => void }) {
-  const [form, setForm] = useState({ name: "", email: "", phone: "", external_id: "" });
+export function StartForm({
+  onStarted,
+  start = (form) => startSession(form),
+  initial,
+}: {
+  onStarted: (s: Session) => void;
+  start?: (form: StartFormData) => Promise<Session>;
+  initial?: Partial<StartFormData>;
+}) {
+  const [form, setForm] = useState<StartFormData>({ name: "", email: "", phone: "", external_id: "", ...initial });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -64,7 +74,7 @@ function StartForm({ onStarted }: { onStarted: (s: Session) => void }) {
     setBusy(true);
     setError(null);
     try {
-      onStarted(await startSession(form));
+      onStarted(await start(form));
     } catch (err) {
       setError((err as Error).message);
     } finally {

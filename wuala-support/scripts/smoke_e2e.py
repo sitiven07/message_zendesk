@@ -37,6 +37,11 @@ ROOT = Path(__file__).resolve().parent.parent
 BACKEND = ROOT / "backend"
 PASSWORD = "wuala1234"  # noqa: S105 - credencial de los usuarios DEMO locales
 TIMEOUT = 15
+# U2: valores de prueba del smoke (no son credenciales reales).
+META_SECRET = "smoke-app-secret"  # noqa: S105
+META_VERIFY = "smoke-verify"  # noqa: S105
+WIDGET_ORIGIN = "http://localhost:5173"
+HOST_ORIGIN = "https://www.wuala.com"
 
 
 # ------------------------------------------------------------------ infraestructura
@@ -61,6 +66,14 @@ def smoke_env(db_path: Path) -> dict[str, str]:
         # amendment-1: callback al servidor HTTP local del smoke y rate alto para la prueba de carga.
         CALLBACK_ALLOW_HOSTS="127.0.0.1",
         INGEST_RATE="100000/m",
+        # U2: Graph API de Meta simulada y credenciales de prueba de los canales del smoke.
+        CHANNELS_MOCK_TRANSPORT="1",
+        CHANNELS_SEND_RETRY_BASE_S="0",
+        CHANNELS_SEND_RETRY_CAP_S="0",
+        SMOKE_WA_TOKEN="smoke-token",
+        SMOKE_WA_SECRET=META_SECRET,
+        SMOKE_WA_VERIFY=META_VERIFY,
+        WIDGET_PUBLIC_URL=WIDGET_ORIGIN,
     )
     return env
 
@@ -490,6 +503,124 @@ def s13_latency(base: str, ctx: dict) -> str:
     )
 
 
+# ------------------------------------------------------------------ amendment-1 (U2): omnicanal y widget
+def wa_doc(mid: str, sender: str, text: str = "", *, status: str = "", status_id: str = "") -> dict:
+    value: dict = {
+        "metadata": {"phone_number_id": "SMOKE-PN"},
+        "contacts": [{"wa_id": sender, "profile": {"name": "Laura Smoke"}}],
+    }
+    if text:
+        value["messages"] = [{"from": sender, "id": mid, "type": "text", "text": {"body": text}}]
+    if status:
+        value["statuses"] = [{"id": status_id, "status": status, "recipient_id": sender}]
+    return {"object": "whatsapp_business_account", "entry": [{"changes": [{"field": "messages", "value": value}]}]}
+
+
+def meta_post(base: str, doc: dict, secret: str = META_SECRET) -> httpx.Response:
+    body = json.dumps(doc).encode()
+    sig = "sha256=" + hmac.new(secret.encode(), body, hashlib.sha256).hexdigest()
+    headers = {"Content-Type": "application/json", "X-Hub-Signature-256": sig}
+    return httpx.post(f"{base}/api/v1/channels/whatsapp/webhook/", content=body, headers=headers, timeout=TIMEOUT)
+
+
+def thread_deliveries(admin: Agent, sender: str) -> tuple[int, list[dict]]:
+    rows = admin.http.get("/api/conversations/", params={"q": "Laura Smoke", "limit": 200}).json()
+    conv = next(c for c in rows if c.get("channel") and c["customer"]["phone"] == sender)
+    return conv["id"], admin.http.get(f"/api/v1/conversations/{conv['id']}/deliveries").json()["results"]
+
+
+def s14_meta_verify(base: str, ctx: dict) -> str:
+    admin: Agent = ctx["admin"]
+    body = {
+        "kind": "whatsapp",
+        "name": "WhatsApp Smoke",
+        "external_id": "SMOKE-PN",
+        "token_env": "SMOKE_WA_TOKEN",
+        "app_secret_env": "SMOKE_WA_SECRET",
+        "verify_token_env": "SMOKE_WA_VERIFY",
+    }
+    resp = admin.http.post("/api/v1/channels/", json=body)
+    assert resp.status_code == 201, resp.text
+    assert all(resp.json()["env_present"].values()), resp.json()
+    assert META_SECRET not in resp.text, "la API expuso un secreto"
+    params = {"hub.mode": "subscribe", "hub.verify_token": META_VERIFY, "hub.challenge": "1158201444"}
+    ok = httpx.get(f"{base}/api/v1/channels/whatsapp/webhook/", params=params, timeout=TIMEOUT)
+    assert ok.status_code == 200 and ok.text == "1158201444", ok.text
+    bad = httpx.get(f"{base}/api/v1/channels/whatsapp/webhook/", params={**params, "hub.verify_token": "x"})
+    assert bad.status_code == 403
+    return "canal creado (sin secretos en la API); challenge 200, token falso 403"
+
+
+def s15_whatsapp_bot(base: str, ctx: dict) -> str:
+    admin: Agent = ctx["admin"]
+    assert meta_post(base, wa_doc("wamid.SMOKE1", "573009990001", "hola"), secret="falso").status_code == 401
+    resp = meta_post(base, wa_doc("wamid.SMOKE1", "573009990001", "hola"))
+    assert resp.status_code == 200 and resp.json() == {"accepted": 1}, resp.text
+    again = meta_post(base, wa_doc("wamid.SMOKE1", "573009990001", "hola"))  # Meta reenvía
+    assert again.json() == {"accepted": 0}, again.text
+    conv_id, deliveries = thread_deliveries(admin, "573009990001")
+    assert [d["status"] for d in deliveries] == ["sent", "sent"], deliveries
+    ctx["wa_delivery"] = deliveries[-1]["external_id"]
+    return f"caso {conv_id}: firma falsa 401, reenvío sin duplicar, saludo + menú enviados (lista)"
+
+
+def s16_status_read(base: str, ctx: dict) -> str:
+    admin: Agent = ctx["admin"]
+    doc = wa_doc("", "573009990001", status="read", status_id=ctx["wa_delivery"])
+    assert meta_post(base, doc).json() == {"accepted": 1}
+    _, deliveries = thread_deliveries(admin, "573009990001")
+    assert deliveries[-1]["status"] == "read", deliveries
+    return "acuse read aplicado (sent → read)"
+
+
+def s17_window(base: str, ctx: dict) -> str:
+    admin: Agent = ctx["admin"]
+    assert meta_post(base, wa_doc("wamid.SMOKE2", "57300OLD0002", "hola")).status_code == 200
+    _, deliveries = thread_deliveries(admin, "57300OLD0002")
+    assert {d["status"] for d in deliveries} == {"blocked_window"}, deliveries
+    return "Meta 131047 → blocked_window + nota interna"
+
+
+def s18_widget(base: str, ctx: dict) -> str:
+    admin: Agent = ctx["admin"]
+    draft = {"allowed_origins": [HOST_ORIGIN], "texts": {"title": "Soporte Smoke"}}
+    resp = admin.http.post("/api/v1/widgets/", json={"name": "Widget Smoke", "draft": draft})
+    assert resp.status_code == 201, resp.text
+    widget = resp.json()
+    pub = admin.http.post(f"/api/v1/widgets/{widget['id']}/publish")
+    assert pub.status_code == 200 and pub.json()["version"] == 1, pub.text
+    key = widget["public_key"]
+    ctx["widget_key"] = key
+    cfg = httpx.get(f"{base}/api/v1/widget/{key}/config", headers={"Origin": HOST_ORIGIN}, timeout=TIMEOUT)
+    assert cfg.status_code == 200 and cfg.json()["texts"]["title"] == "Soporte Smoke", cfg.text
+    assert cfg.headers["access-control-allow-origin"] == HOST_ORIGIN and "allowed_origins" not in cfg.text
+    again = httpx.get(f"{base}/api/v1/widget/{key}/config", headers={"If-None-Match": cfg.headers["etag"]})
+    assert again.status_code == 304
+    frame = httpx.get(f"{base}/embed/frame/{key}/", timeout=TIMEOUT)
+    csp = frame.headers["content-security-policy"]
+    assert frame.status_code == 200 and f"frame-ancestors {HOST_ORIGIN}" in csp, csp
+    assert "x-frame-options" not in frame.headers and 'id="ws-embed-config"' in frame.text
+    return f"{key} v1: config ETag/304 + CORS por origen; iframe con frame-ancestors {HOST_ORIGIN}"
+
+
+def s19_widget_session(base: str, ctx: dict) -> str:
+    key = ctx["widget_key"]
+    url = f"{base}/api/widget/session/"
+    foreign = httpx.post(
+        url, json={"name": "X", "widget_key": key, "host_origin": "https://evil.com"}, headers={"Origin": WIDGET_ORIGIN}
+    )
+    assert foreign.status_code == 403 and foreign.json()["code"] == "origin_not_allowed", foreign.text
+    ok = httpx.post(
+        url,
+        json={"name": "Visitante", "widget_key": key, "host_origin": HOST_ORIGIN},
+        headers={"Origin": WIDGET_ORIGIN},
+    )
+    assert ok.status_code == 201, ok.text
+    ident = httpx.patch(f"{base}/api/widget/customer/", json={"token": ok.json()["token"], "name": "Laura Web"})
+    assert ident.status_code == 200 and ident.json()["verified"] is False, ident.text
+    return "origen ajeno 403; origen publicado 201; identify → no verificado"
+
+
 SCENARIOS = [
     ("1 health/readiness", s1_health),
     ("2 login JWT", s2_login),
@@ -504,6 +635,12 @@ SCENARIOS = [
     ("11 contract.execute order.cancel → aprobación → callback", s11_execute_approval),
     ("12 alert.raise → evento WS alert", s12_alert),
     ("13 latencia: 200 webhooks p95 < 50 ms", s13_latency),
+    ("14 canal WhatsApp + verificación de Meta", s14_meta_verify),
+    ("15 WhatsApp firmado → bot → salida en orden", s15_whatsapp_bot),
+    ("16 acuse de lectura de Meta", s16_status_read),
+    ("17 ventana de 24 h (Meta 131047)", s17_window),
+    ("18 widget publicado: config ETag/CORS + iframe CSP", s18_widget),
+    ("19 sesión con clave: origen ajeno 403 + identify", s19_widget_session),
 ]
 
 

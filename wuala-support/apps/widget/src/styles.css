@@ -400,3 +400,30 @@ button {
   text-align: center;
   border-top: 1px solid var(--line);
 }
+
+/* ---- U2: widget instalable (dentro del iframe /embed/frame/<key>/) ---- */
+body.ws-embed {
+  background: transparent;
+  font-family: var(--ws-font, inherit);
+}
+.ws-panel.ws-embedded {
+  position: static;
+  width: 100%;
+  height: 100vh;
+  border-radius: 0;
+  box-shadow: none;
+  background: var(--ws-bg, #fff);
+  color: var(--ink);
+  animation: none;
+}
+.ws-embedded .ws-header,
+.ws-embedded .ws-primary {
+  color: var(--ws-on-primary, #fff);
+}
+.ws-embedded img.ws-avatar {
+  object-fit: cover;
+}
+.ws-embedded :focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}

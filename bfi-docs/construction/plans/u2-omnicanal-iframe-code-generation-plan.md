@@ -40,7 +40,7 @@
 ## Pasos
 
 ### A. Configuración y núcleo de conversaciones
-- [ ] **Paso 1**: `config/settings.py`:
+- [x] **Paso 1**: `config/settings.py`:
   - Apps `apps.omnichannel` y `apps.widgets`.
   - Bloque `CHANNELS_PLATFORM`:
     - `META_GRAPH_BASE` (`https://graph.facebook.com/v21.0`) y `META_TIMEOUT` (connect 3 s, read 10 s);
@@ -56,7 +56,7 @@
   - Beat: reencolado cada 60 s y purga diaria.
   - Validación: `CHANNELS_MOCK_TRANSPORT` es incompatible con producción.
   - `.env.example` y `.env.local.example` con las variables nuevas. Los comentarios van en su propia línea (regla de U1).
-- [ ] **Paso 2**: `apps/conversations` (aditivo):
+- [x] **Paso 2**: `apps/conversations` (aditivo):
   - Migración `0002`: `Conversation.channel` (FK null `omnichannel.Channel`, SET_NULL) y `external_thread_id`, con el índice `(channel, external_thread_id, status)`.
   - En `services.py`:
     - `open_conversation(..., channel=None, external_thread_id="", customer=None)`, que reutiliza el cliente si se pasa.
@@ -64,7 +64,7 @@
     - `on_public_message(hook)`: registro de hooks invocados `on_commit` para los mensajes **nuevos** públicos del bot y del agente.
     - `update_customer_identity(conv, name, email, external_id)` (BR-WG-07).
   - `conversation_dict` expone `channel` (`{id, kind, name}` o `null`), de forma aditiva.
-- [ ] **Paso 3**: tests en `tests/test_conversations_u2.py`:
+- [x] **Paso 3**: tests en `tests/test_conversations_u2.py`:
   - el hook se dispara solo para mensajes públicos nuevos del bot o del agente (no en reintentos, ni en notas, ni en mensajes del cliente);
   - `find_thread_conversation` con abierta, en CSAT y cerrada;
   - reutilización de cliente;
@@ -72,36 +72,36 @@
   - P10: `open_conversation` sin argumentos nuevos se comporta igual.
 
 ### B. Omnicanal (`apps/omnichannel`)
-- [ ] **Paso 4**: `models.py`, con la migración `0001` y el admin, que muestra si cada variable de entorno está presente, nunca su valor:
+- [x] **Paso 4**: `models.py`, con la migración `0001` y el admin, que muestra si cada variable de entorno está presente, nunca su valor:
   - `Channel`, con `UniqueConstraint` condicional por `(kind, external_id)`;
   - `ChannelInbound`, con `UniqueConstraint(channel, external_id)` y el índice `(status, received_at)`;
   - `OutboundDelivery`, con índice único condicional por `external_id`.
-- [ ] **Paso 5**: `adapters/`:
+- [x] **Paso 5**: `adapters/`:
   - `base.py`: Protocol, `InboundEvent`, `OutboundPayload` y `SendResult`, más las funciones puras `layout(kind, n)`, `split_text(text, max)` y `next_status(actual, nuevo)`.
   - `whatsapp.py` y `messenger.py`: `parse` (texto, interactivos, no texto y acuses), `verify_signature` (`compare_digest`), `render` (botones, lista, respuestas rápidas o numerado, prefijo de autor, partición), `send` (`guarded_call` y `timeout=` explícito) y `classify_error`.
   - `mock.py`: el transporte simulado.
   - Registro `ADAPTERS`.
-- [ ] **Paso 6**: `ingest.py` (sin I/O externo; AGATE-16):
+- [x] **Paso 6**: `ingest.py` (sin I/O externo; AGATE-16):
   - `verify_challenge`;
   - `read_body` (≤ 256 KB);
   - `route_channels` (ids de entrada → canales activos);
   - `check_signature` (alerta `channel.signature_invalid` deduplicada);
   - `accept` (`bulk_create(ignore_conflicts=True)` y `schedule` `on_commit`);
   - `check_capacity`, reutilizando la histéresis de U1 con `source=channels`.
-- [ ] **Paso 7**: `inbound.py` y `tasks.py`:
+- [x] **Paso 7**: `inbound.py` y `tasks.py`:
   - `process(inbound_id)`: `claim`, luego mensaje (hilo, cliente, texto, interactivo o no texto, con la respuesta del bot si corresponde) o acuse (`apply_status`), y al final `done`/`failed`.
   - Tareas `process_channel_inbound`, `requeue_stale_channel_inbound` y `purge_channel_data`, con `max_retries` y docstring de idempotencia.
-- [ ] **Paso 8**: `outbound.py`:
+- [x] **Paso 8**: `outbound.py`:
   - `on_message` (hook): crea la `OutboundDelivery` y llama a `safe_delay`.
   - `deliver(conversation_id)`: candado por conversación, la entrega más antigua, ventana de 24 h, `render` y `send`, y clasificación del fallo (reintento con full jitter, `failed` con nota y alerta, o `failed` sin alerta).
   - `apply_status`: monótono, publica `delivery.updated` por WS al grupo de staff.
   - `channel.misconfigured` se auto-resuelve tras un envío exitoso.
   - Tarea `deliver_message`.
-- [ ] **Paso 9**: `services.py` (fachada), `apps.py` (`ready` registra el hook) y `api_v1.py`:
+- [x] **Paso 9**: `services.py` (fachada), `apps.py` (`ready` registra el hook) y `api_v1.py`:
   - `GET` y `POST /api/v1/channels/{kind}/webhook/`;
   - `GET` y `POST /api/v1/channels/` y `GET` y `PATCH /api/v1/channels/{id}/`, solo para supervisores, con `*_env_present`.
   - OpenAPI documentado; el webhook de Meta queda excluido del esquema de auth por token.
-- [ ] **Paso 10**: tests:
+- [x] **Paso 10**: tests:
   - `tests/test_omnichannel_adapters.py`: parse por tipo, firma válida, inválida y ausente, `render` por número de opciones y canal, prefijo y partición. PBT de `layout`, `split_text` (ida y vuelta, cada parte ≤ máximo) y `next_status` (monótono y absorbente).
   - `tests/test_omnichannel_inbound.py`:
     - verificación del webhook (correcta, token incorrecto, tipo no soportado);
@@ -128,16 +128,16 @@
     - API de canales (permisos y sin secretos).
 
 ### C. Widgets (`apps/widgets`)
-- [ ] **Paso 11**: `models.py` (`WidgetConfig`, `WidgetVersion`), migración `0001` y admin. `schema.py` con funciones puras:
+- [x] **Paso 11**: `models.py` (`WidgetConfig`, `WidgetVersion`), migración `0001` y admin. `schema.py` con funciones puras:
   - `contrast_ratio`, `on_color`;
   - `normalize_origin`, `origin_matches`;
   - `validate_config(draft, env)`, que devuelve errores por campo (BR-WG-01/02).
-- [ ] **Paso 12**: `services.py`:
+- [x] **Paso 12**: `services.py`:
   - `create` (crea también el `Channel` web);
   - `save_draft`, `publish` (con `origins_required`) y `rollback`;
   - `public_config`, con `cached()`, ETag sobre la versión e invalidación al publicar;
   - `origin_allowed` y `frame_ancestors(widget, preview)`.
-- [ ] **Paso 13**: vistas:
+- [x] **Paso 13**: vistas:
   - `GET /api/v1/widget/{key}/config`: CORS por widget, `Vary: Origin`, 304 y `max-age=60`.
   - `GET /embed/frame/{key}/`: plantilla con `json_script`, CSP con `frame-ancestors`, `default-src 'self'` y `connect-src` de la API y el WS; 404 con `frame-ancestors 'none'`.
   - En dev, con `WIDGET_DEV_SERVER`, la plantilla carga `@vite/client`, el preámbulo de React y `/src/embed-main.tsx`. En build, `/assets/widget-embed.js` y su CSS.
@@ -146,11 +146,11 @@
     - `GET` y `PATCH /api/v1/widgets/{id}/` (borrador);
     - `POST /api/v1/widgets/{id}/publish` y `/rollback`;
     - `GET /api/v1/widgets/{id}/versions`.
-- [ ] **Paso 14**: `conversations/views.py` (aditivo):
+- [x] **Paso 14**: `conversations/views.py` (aditivo):
   - `widget_session` acepta `widget_key` y `host_origin` (ajuste 2): asigna el canal y el contexto, o devuelve 403 `origin_not_allowed` o 404 `widget_not_found`.
   - Nuevo `PATCH /api/widget/customer/` (`identify`, con el token del widget).
   - Sin `widget_key`, todo es idéntico a hoy.
-- [ ] **Paso 15**: tests:
+- [x] **Paso 15**: tests:
   - `tests/test_widgets_schema.py`: tipos, claves desconocidas, rechazo de `<`/`>`, contraste AA, `avatar_url`, orígenes y comodines. PBT: contraste simétrico y en el rango [1, 21]; un origen fuera de la lista nunca coincide; `*.d.tld` no acepta `d.tld` ni `xd.tld`.
   - `tests/test_widgets_api.py`:
     - creación, borrador, `publish` con y sin orígenes, versión e historial, `rollback`;
@@ -162,8 +162,8 @@
     - permisos de supervisor.
 
 ### D. Frontend
-- [ ] **Paso 16**: `apps/widget/public/embed.js`: IIFE sin dependencias con `boot`, `loadConfig`, `Launcher` (Shadow DOM cerrado, SVG en línea, insignia), `Frame` (diferido, `sandbox`, pantalla completa por debajo de 640 px), `bridge` (validación de `origin` y `source`), `window.WualaSupport` (`open`, `close`, `identify` en cola, `on`), `Esc` y gestión del foco.
-- [ ] **Paso 17**: widget, en modo clave:
+- [x] **Paso 16**: `apps/widget/public/embed.js`: IIFE sin dependencias con `boot`, `loadConfig`, `Launcher` (Shadow DOM cerrado, SVG en línea, insignia), `Frame` (diferido, `sandbox`, pantalla completa por debajo de 640 px), `bridge` (validación de `origin` y `source`), `window.WualaSupport` (`open`, `close`, `identify` en cola, `on`), `Esc` y gestión del foco.
+- [x] **Paso 17**: widget, en modo clave:
   - `src/theme.ts`: variables CSS y tema por defecto.
   - `src/embedBridge.ts`: `ready`, `unread`, `close`, `resize`, aceptación de `open`/`identify`/`preview:config` con validación de origen, sin `"*"`.
   - `src/embed-main.tsx`: lee la configuración de `json_script` y monta `App` en modo clave.
@@ -171,7 +171,7 @@
   - `App.tsx`: título y saludo, botón de cerrar.
   - `vite.config.ts`: segunda entrada con nombre estable `widget-embed`, y proxy `/embed` → backend.
   - `nginx.conf`: `location /embed/` → backend; `/assets/widget-embed.*` con `no-cache`; `/embed.js` con `max-age=300`.
-- [ ] **Paso 18**: Vitest:
+- [x] **Paso 18**: Vitest:
   - `apps/widget/src/embed.test.ts` (carga `public/embed.js` en jsdom): clave inválida, doble carga, iframe diferido, rechazo por origen o fuente, cola de `identify`, móvil, persistencia y tamaño ≤ 5 KB sin comentarios ni espacios;
   - `theme.test.ts`;
   - `embedBridge.test.ts`.
@@ -179,14 +179,14 @@
   Umbral del 100 % de ramas para `theme.ts` y `embedBridge.ts` (FE-QA-06).
 
 ### E. Calidad, smoke y documentación
-- [ ] **Paso 19**: `infra/ci/architecture-gate.sh`:
+- [x] **Paso 19**: `infra/ci/architecture-gate.sh`:
   - INT-OUT incluye `omnichannel/adapters/*.py` (`timeout=` y resiliencia);
   - AGATE-16 incluye `omnichannel/ingest.py`;
   - fachadas de `omnichannel` y `widgets` en AGATE-15;
   - AGATE-17 cubre las nuevas tareas.
 
   `scripts/coverage_gate.py` con umbrales para los módulos nuevos (≥ 90 % en servicios, adaptadores, esquema e ingesta).
-- [ ] **Paso 20**: `scripts/smoke_e2e.py`, escenarios 14 a 19:
+- [x] **Paso 20**: `scripts/smoke_e2e.py`, escenarios 14 a 19:
   - 14: verificación de Meta;
   - 15: WhatsApp firmado → bot → respuesta entregada por el transporte simulado (botones);
   - 16: acuse `read`;
@@ -195,11 +195,11 @@
   - 19: sesión con origen no permitido → 403.
 
   `scripts/bt_smoke.py`: `/embed.js`, configuración pública y frame (estado, contenido y CSP).
-- [ ] **Paso 21**: documentación:
+- [x] **Paso 21**: documentación:
   - `README.md`, sección «Omnicanal y widget instalable»: snippet, configuración de Meta, variables y operación.
   - `CLAUDE.md`: conteos y comandos.
   - `bfi-docs/construction/u2-omnicanal-iframe/code/code-summary.md`: archivos, desviaciones, CONSEQ y cumplimiento.
-- [ ] **Paso 22**: ritual de cierre:
+- [x] **Paso 22**: ritual de cierre:
   - pytest (SQLite y Postgres/Redis en Docker) y `cov-gate`;
   - ruff y ruff format;
   - `check`, `makemigrations --check` y spectacular `--validate --fail-on-warn`;

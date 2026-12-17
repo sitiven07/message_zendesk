@@ -11,13 +11,34 @@ const STATUS_TEXT: Record<string, string> = {
   closed: "Conversación finalizada",
 };
 
-export function Chat({ session, onNewConversation }: { session: Session; onNewConversation: () => void }) {
+export function Chat({
+  session,
+  onNewConversation,
+  onIncoming,
+}: {
+  session: Session;
+  onNewConversation: () => void;
+  /** U2: aviso de mensajes nuevos del bot o del asesor (no leídos del widget instalable). */
+  onIncoming?: (m: Message) => void;
+}) {
   const { messages, conversation, typing, state, error, send, retry, notifyTyping } = useChat(
     session.token,
     session.conversation_id,
   );
   const [text, setText] = useState("");
   const listRef = useRef<HTMLDivElement>(null);
+  const seen = useRef<number | null>(null);
+
+  useEffect(() => {
+    const last = messages[messages.length - 1];
+    if (!last || last.pending) return;
+    if (seen.current === null) {
+      seen.current = messages.length; // el historial inicial no cuenta como no leído
+      return;
+    }
+    if (messages.length > seen.current && last.sender_type !== "customer") onIncoming?.(last);
+    seen.current = messages.length;
+  }, [messages, onIncoming]);
 
   useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: "smooth" });
