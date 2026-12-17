@@ -21,6 +21,7 @@ from .models import InboundRequest
 log = logging.getLogger(__name__)
 
 STALE_AFTER_S = 60
+ORPHAN_AFTER_S = 300
 
 
 def claim(request_id: int) -> InboundRequest | None:
@@ -79,13 +80,21 @@ def defer(request_id: int, result: dict) -> None:
 
 
 def stale_accepted(*, now=None, limit: int = 500) -> list[int]:
-    """Pedidos `accepted` con más de 60 s (el broker falló al encolar o se perdió el mensaje)."""
-    cutoff = (now or timezone.now()) - timedelta(seconds=STALE_AFTER_S)
-    return list(
-        InboundRequest.objects.filter(status=InboundRequest.Status.ACCEPTED, received_at__lt=cutoff)
-        .order_by("id")
-        .values_list("id", flat=True)[:limit]
+    """
+    Pedidos a reencolar (BR-WH-11 y caso límite del modelo lógico):
+      - `accepted` con más de 60 s (el broker falló al encolar o se perdió el mensaje);
+      - `processing` sin terminar tras 5 min y sin esperar aprobación (el worker murió).
+    """
+    from django.db.models import Q
+
+    now = now or timezone.now()
+    accepted = Q(status=InboundRequest.Status.ACCEPTED, received_at__lt=now - timedelta(seconds=STALE_AFTER_S))
+    orphan = Q(
+        status=InboundRequest.Status.PROCESSING,
+        awaiting_approval=False,
+        started_at__lt=now - timedelta(seconds=ORPHAN_AFTER_S),
     )
+    return list(InboundRequest.objects.filter(accepted | orphan).order_by("id").values_list("id", flat=True)[:limit])
 
 
 def purge(*, days: int | None = None, batch: int = 500, now=None) -> int:

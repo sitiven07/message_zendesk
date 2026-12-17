@@ -3,6 +3,7 @@
 from django.urls import path
 
 from apps.alerts import api_v1 as alerts
+from apps.contracts import api_v1 as contracts
 from apps.integrations import api_v1 as integrations
 
 urlpatterns = [
@@ -29,5 +30,15 @@ urlpatterns = [
     ),
     path("hooks/inbound/", integrations.InboundHookView.as_view(), name="v1-hook-inbound"),
     path("hooks/requests/<uuid:request_id>/", integrations.InboundStatusView.as_view(), name="v1-hook-request"),
+    path("contracts/", contracts.ContractListView.as_view(), name="v1-contracts"),
+    path(
+        "contracts/validations/<uuid:validation_id>/",
+        contracts.ValidationDetailView.as_view(),
+        name="v1-contract-validation",
+    ),
+    path("contracts/<str:key>/", contracts.ContractDetailView.as_view(), name="v1-contract"),
+    path("contracts/<str:key>/disable", contracts.ContractDisableView.as_view(), name="v1-contract-disable"),
+    path("contracts/<str:key>/validate", contracts.ContractValidateView.as_view(), name="v1-contract-validate"),
+    path("contracts/<str:key>/execute", contracts.ContractExecuteView.as_view(), name="v1-contract-execute"),
     path("ops/metrics", integrations.OpsMetricsView.as_view(), name="v1-ops-metrics"),
 ]

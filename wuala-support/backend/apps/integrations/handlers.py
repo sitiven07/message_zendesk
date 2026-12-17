@@ -66,6 +66,27 @@ def types() -> list[str]:
     return sorted(_REGISTRY)
 
 
+# ------------------------------------------------------------ hook: fin de una Correction
+_CORRECTION_HOOKS: list[Callable] = []
+
+
+def on_correction_finished(hook: Callable) -> None:
+    """Otras apps (contratos) se enteran de que una corrección terminó (executed/failed/rejected)."""
+    if hook not in _CORRECTION_HOOKS:
+        _CORRECTION_HOOKS.append(hook)
+
+
+def correction_finished(correction) -> None:
+    """Se llama tras el commit; un hook que falla no rompe el flujo de corrección."""
+    import logging
+
+    for hook in list(_CORRECTION_HOOKS):
+        try:
+            hook(correction)
+        except Exception:  # noqa: BLE001 - aislamiento entre módulos
+            logging.getLogger(__name__).exception("hook de corrección %s falló", getattr(hook, "__name__", hook))
+
+
 # ------------------------------------------------------------ validadores
 def _str(data: dict, key: str, *, max_len: int, required: bool = True) -> list[str]:
     value = data.get(key)

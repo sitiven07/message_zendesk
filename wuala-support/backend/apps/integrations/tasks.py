@@ -28,7 +28,7 @@ from apps.conversations.models import Conversation
 from apps.knowledge import engine
 from apps.knowledge.models import CorrectionRule
 
-from . import rules
+from . import handlers, rules
 from .models import Correction
 from .openapi import IntegrationError, get_wuala_client
 
@@ -267,6 +267,7 @@ def execute_correction(self, correction_id: int):
         else:
             note = f"❌ Falló la corrección «{c.rule_name}»: {error}"
         services.post_internal_note(conv, note)
+        transaction.on_commit(lambda: handlers.correction_finished(c))  # amendment-1: contratos
     return status
 
 

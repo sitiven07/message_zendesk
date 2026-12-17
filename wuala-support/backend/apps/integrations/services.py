@@ -7,6 +7,7 @@ from apps.conversations import services
 from apps.conversations.dispatch import safe_delay
 from apps.conversations.services import ServiceError
 
+from . import handlers
 from .models import Correction
 from .tasks import execute_correction, publish_correction
 
@@ -46,6 +47,7 @@ def reject(correction_id, agent: Agent, reason: str = "") -> Correction:
     services.post_internal_note(
         conv, f"Corrección «{c.rule_name}» rechazada por {agent.display_name}. {reason}".strip()
     )
+    transaction.on_commit(lambda: handlers.correction_finished(c))  # amendment-1: contratos
     return c
 
 
@@ -67,7 +69,13 @@ def _back_to_proposed(correction_id: int) -> None:
 
 # ------------------------------------------------------------ amendment-1 (U1): fachada
 # Otras apps (contratos) usan la bandeja de entrada solo por aquí (AGATE-15).
-from .handlers import Pending, PermanentError, open_integration_case, register  # noqa: E402
+from .handlers import (  # noqa: E402
+    Pending,
+    PermanentError,
+    on_correction_finished,
+    open_integration_case,
+    register,
+)
 from .inbox import finish as finish_inbound  # noqa: E402
 
 __all__ = [
@@ -75,6 +83,7 @@ __all__ = [
     "PermanentError",
     "approve",
     "finish_inbound",
+    "on_correction_finished",
     "open_integration_case",
     "register",
     "reject",

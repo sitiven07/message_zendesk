@@ -154,7 +154,9 @@ class OpenAPIClient:
         body: dict | None = None,
         *,
         idempotency_key: str | None = None,
+        timeout: float | None = None,
     ) -> dict:
+        """`timeout` (aditivo, U1) acota esta llamada; el presupuesto de los contratos lo usa."""
         op = self.operations.get(operation_id)
         if op is None:
             raise IntegrationError(f"operationId desconocido: {operation_id}")
@@ -169,16 +171,20 @@ class OpenAPIClient:
         headers = {"Idempotency-Key": idempotency_key} if idempotency_key and op.method != "GET" else None
 
         def attempt() -> dict:
-            return self._send(operation_id, op.method, path, query, body, headers)
+            return self._send(operation_id, op.method, path, query, body, headers, timeout)
 
         if op.method == "GET":
             return retry_reads(attempt, retries=self.retries, base=self.retry_base, cap=self.retry_cap)
         return attempt()
 
-    def _send(self, operation_id, method, path, query, body, headers) -> dict:
+    def _send(self, operation_id, method, path, query, body, headers, timeout=None) -> dict:
+        extra = {"timeout": timeout} if timeout is not None else {}
+
         def request() -> httpx.Response:
             try:
-                return self.http.request(method, path, params=query, json=body if body else None, headers=headers)
+                return self.http.request(
+                    method, path, params=query, json=body if body else None, headers=headers, **extra
+                )
             except httpx.HTTPError as exc:
                 self.breaker.on_failure()
                 raise TransientError(f"{operation_id}: {type(exc).__name__}: {exc}") from exc

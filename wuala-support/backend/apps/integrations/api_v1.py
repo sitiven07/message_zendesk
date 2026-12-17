@@ -15,6 +15,7 @@ import time
 from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
+from django.utils import timezone
 from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema, inline_serializer
 from rest_framework import generics, serializers, status
 from rest_framework.response import Response
@@ -48,7 +49,7 @@ class TokenSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
     def get_active(self, obj) -> bool:
-        return obj.is_active()
+        return obj.is_active(timezone.now())
 
 
 class IntegrationSerializer(serializers.ModelSerializer):
