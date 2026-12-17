@@ -383,3 +383,11 @@ Necesito que me desarrrolles proceso de endpoints y una documentacion para poder
 **Context**: AMENDMENT-1 — INCEPTION / Application Design. Commit + push previo.
 
 ---
+
+## Amendment 1 — Application Design: aprobado
+**Timestamp**: 2026-12-17T02:18:38Z
+**User Input**: "aprobar"
+**AI Response**: "Application Design aprobado. Inicia Units Generation: plan con 3 preguntas (pantallas de gestión en U3, estrategia de main siempre verde, fuente de KPIs antes de U4) en bfi-docs/amendments/amendment-1/unit-of-work-plan.md. 'listo' = aprobación del plan."
+**Context**: AMENDMENT-1 — INCEPTION / Application Design → Units Generation
+
+---
