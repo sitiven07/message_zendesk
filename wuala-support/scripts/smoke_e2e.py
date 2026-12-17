@@ -12,16 +12,21 @@ Sale con código 0 si todos los escenarios pasan; imprime un resumen por escenar
 from __future__ import annotations
 
 import contextlib
+import hashlib
+import hmac
 import itertools
 import json
 import os
 import socket
+import statistics
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import uuid
 from collections.abc import Callable
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import httpx
@@ -53,6 +58,9 @@ def smoke_env(db_path: Path) -> dict[str, str]:
         AI_PROVIDER="kb",
         INTEGRATIONS_MODE="mock",
         PYTHONIOENCODING="utf-8",
+        # amendment-1: callback al servidor HTTP local del smoke y rate alto para la prueba de carga.
+        CALLBACK_ALLOW_HOSTS="127.0.0.1",
+        INGEST_RATE="100000/m",
     )
     return env
 
@@ -321,6 +329,167 @@ def s7_human(base: str, ctx: dict) -> str:
     return f"asignado a {assigned_to.id} → transferido a {other.id} → resuelto → CSAT 4; nota interna no filtrada"
 
 
+# ------------------------------------------------------------------ amendment-1 (U1): plataforma de integración
+def sign(secret: str, ts: int, body: bytes) -> str:
+    return "sha256=" + hmac.new(secret.encode(), f"{ts}.".encode() + body, hashlib.sha256).hexdigest()
+
+
+class Hook:
+    """Cliente de una integración: webhook firmado con token Bearer."""
+
+    def __init__(self, base: str, token: str, secret: str):
+        self.http = httpx.Client(base_url=base, headers={"Authorization": f"Bearer {token}"}, timeout=TIMEOUT)
+        self.secret = secret
+
+    def send(self, doc: dict, key: str, *, ts: int | None = None, headers: dict | None = None) -> httpx.Response:
+        body = json.dumps(doc).encode()
+        ts = int(time.time()) if ts is None else ts
+        hdrs = headers or {"X-WS-Timestamp": str(ts), "X-WS-Signature": sign(self.secret, ts, body)}
+        hdrs = {**hdrs, "Idempotency-Key": key, "Content-Type": "application/json"}
+        return self.http.post("/api/v1/hooks/inbound/", content=body, headers=hdrs)
+
+    def status(self, request_id: str) -> dict:
+        return self.http.get(f"/api/v1/hooks/requests/{request_id}/").json()
+
+
+class CallbackSink:
+    """Servidor HTTP local que recibe los callbacks firmados."""
+
+    def __init__(self):
+        received = self.received = []
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_POST(self):  # noqa: N802 - API de http.server
+                body = self.rfile.read(int(self.headers.get("Content-Length") or 0))
+                received.append((dict(self.headers), body))
+                self.send_response(204)
+                self.end_headers()
+
+            def log_message(self, *args):
+                pass
+
+        self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        self.url = f"http://127.0.0.1:{self.server.server_port}/cb"
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+
+    def wait(self, timeout: float = TIMEOUT) -> tuple[dict, bytes]:
+        deadline = time.monotonic() + timeout
+        while not self.received and time.monotonic() < deadline:
+            time.sleep(0.05)
+        assert self.received, "no llegó el callback"
+        return self.received[-1]
+
+    def close(self):
+        self.server.shutdown()
+
+
+def s8_integration(base: str, ctx: dict) -> str:
+    admin = Agent(base, "admin")
+    ctx["admin"] = admin
+    resp = admin.http.post(
+        "/api/v1/integrations/", json={"name": "smoke-wuala", "kind": "wuala", "require_signature": True}
+    )
+    assert resp.status_code == 201, resp.text
+    integ = resp.json()
+    scopes = ["hooks:write", "requests:read", "contracts:validate", "contracts:execute"]
+    tok = admin.http.post(f"/api/v1/integrations/{integ['id']}/tokens/", json={"scopes": scopes})
+    assert tok.status_code == 201, tok.text
+    ctx["hook"] = Hook(base, tok.json()["token"], integ["signing_secret"])
+    return f"integración {integ['id']} + token {tok.json()['record']['token']}"
+
+
+def s9_validate(base: str, ctx: dict) -> str:
+    hook: Hook = ctx["hook"]
+    doc = {"type": "contract.validate", "data": {"contract": "order.cancel", "input": {"order_id": "A1235"}}}
+    resp = hook.send(doc, "smoke-validate-1")
+    assert resp.status_code == 202, resp.text
+    ctx["validate"] = (doc, resp.json()["request_id"])
+    st = hook.status(resp.json()["request_id"])
+    assert st["status"] == "done" and st["result"]["status"] == "valid", st
+    return f"{resp.json()['request_id'][:8]} → done/valid"
+
+
+def s10_idempotency_replay(base: str, ctx: dict) -> str:
+    hook: Hook = ctx["hook"]
+    doc, request_id = ctx["validate"]
+    again = hook.send(doc, "smoke-validate-1", ts=int(time.time()) - 2)
+    assert again.status_code == 200 and again.json()["request_id"] == request_id, again.text
+    body = json.dumps(doc).encode()
+    ts = int(time.time()) - 3
+    headers = {"X-WS-Timestamp": str(ts), "X-WS-Signature": sign(hook.secret, ts, body)}
+    assert hook.send(doc, "smoke-replay-a", headers=headers).status_code == 202
+    replay = hook.send(doc, "smoke-replay-b", headers=headers)
+    assert replay.status_code == 401 and replay.json()["error"]["code"] == "replayed", replay.text
+    return "duplicado → 200 mismo id; firma repetida → 401 replayed"
+
+
+def s11_execute_approval(base: str, ctx: dict) -> str:
+    hook: Hook = ctx["hook"]
+    admin: Agent = ctx["admin"]
+    sink = CallbackSink()
+    try:
+        doc = {
+            "type": "contract.execute",
+            "data": {"contract": "order.cancel", "input": {"order_id": "A1235", "reason": "smoke"}},
+            "callback_url": sink.url,
+        }
+        resp = hook.send(doc, "smoke-exec-1")
+        assert resp.status_code == 202, resp.text
+        request_id = resp.json()["request_id"]
+        st = hook.status(request_id)
+        assert st["status"] == "processing" and st["result"]["execution"] == "pending_approval", st
+        conv_id = st["result"]["conversation_id"]
+        detail = admin.ws.request("conversation.subscribe", conversation_id=conv_id)
+        proposed = [x for x in detail["corrections"] if x["status"] == "proposed"]
+        assert len(proposed) == 1, detail["corrections"]
+        admin.ws.request("correction.approve", correction_id=proposed[0]["id"])
+        deadline = time.monotonic() + TIMEOUT
+        while (st := hook.status(request_id))["status"] != "done" and time.monotonic() < deadline:
+            time.sleep(0.1)
+        assert st["status"] == "done" and st["result"]["execution"] == "executed", st
+        headers, body = sink.wait()
+        lower = {k.lower(): v for k, v in headers.items()}
+        expected = sign(hook.secret, int(lower["x-ws-timestamp"]), body)
+        assert hmac.compare_digest(expected, lower["x-ws-signature"]), "firma del callback inválida"
+        assert json.loads(body)["result"]["execution"] == "executed"
+    finally:
+        sink.close()
+    return f"caso {conv_id} → aprobado → executed; callback firmado recibido"
+
+
+def s12_alert(base: str, ctx: dict) -> str:
+    hook: Hook = ctx["hook"]
+    admin: Agent = ctx["admin"]
+    doc = {"type": "alert.raise", "data": {"kind": "smoke", "severity": "warning", "message": "Alerta de smoke"}}
+    assert hook.send(doc, "smoke-alert-1").status_code == 202
+    event = admin.ws.wait(lambda m: m.get("type") == "alert" and m["data"]["kind"] == "external.smoke", "evento alert")
+    return f"alerta {event['data']['id']} por WS"
+
+
+def s13_latency(base: str, ctx: dict) -> str:
+    hook: Hook = ctx["hook"]
+    samples = []
+    for i in range(200):  # cuerpo distinto por pedido: misma firma en el mismo segundo sería un replay
+        doc = {
+            "type": "alert.raise",
+            "data": {"kind": "load", "severity": "info", "message": "carga", "data": {"i": i}},
+        }
+        t0 = time.perf_counter()
+        resp = hook.send(doc, f"smoke-load-{i}")
+        samples.append((time.perf_counter() - t0) * 1000)
+        assert resp.status_code == 202, resp.text
+    p95 = statistics.quantiles(samples, n=100)[94]
+    metrics = ctx["admin"].http.get("/api/v1/ops/metrics").json()["metrics"]
+    server_p95 = metrics["latency_ms"]["ingest"]["p95"]
+    # NFR-R1 mide la aceptación (servidor). El cliente incluye además el procesamiento, que en
+    # el smoke corre en línea (Celery eager); en producción lo hace el worker de la cola `ingest`.
+    assert server_p95 is not None and server_p95 <= 50, f"p95 de aceptación {server_p95} ms > 50 ms"
+    return (
+        f"200 webhooks: aceptación p95 ≤ {server_p95} ms (servidor); "
+        f"cliente con procesamiento eager p50 {statistics.median(samples):.1f} ms, p95 {p95:.1f} ms"
+    )
+
+
 SCENARIOS = [
     ("1 health/readiness", s1_health),
     ("2 login JWT", s2_login),
@@ -329,6 +498,12 @@ SCENARIOS = [
     ("5 corrección con aprobación WU-1234", s5_approval),
     ("6 API caída ERR-1001 → escala", s6_api_down),
     ("7 humano: asignación, nota interna, transferencia, CSAT", s7_human),
+    ("8 integración + token por API de supervisor", s8_integration),
+    ("9 webhook firmado contract.validate A1235", s9_validate),
+    ("10 idempotencia 200 + replay de firma 401", s10_idempotency_replay),
+    ("11 contract.execute order.cancel → aprobación → callback", s11_execute_approval),
+    ("12 alert.raise → evento WS alert", s12_alert),
+    ("13 latencia: 200 webhooks p95 < 50 ms", s13_latency),
 ]
 
 
@@ -348,8 +523,9 @@ def main() -> int:
                 print(f"  ❌ {name}: {type(exc).__name__}: {exc}")
                 if name.startswith("2"):
                     break  # sin login no tiene sentido seguir
-        if "ana" in ctx:
-            ctx["ana"].ws.close()
+        for name in ("ana", "admin"):
+            if name in ctx:
+                ctx[name].ws.close()
     total = len(SCENARIOS)
     print(f"\nSmoke E2E: {total - failures}/{total} escenarios OK en {time.monotonic() - t0:.1f}s")
     return 1 if failures else 0

@@ -253,6 +253,10 @@ CELERY_BEAT_SCHEDULE = {
         "task": "apps.integrations.tasks.purge_integration_data",
         "schedule": 86400.0,
     },
+    "purge-contract-data": {
+        "task": "apps.contracts.tasks.purge_contract_data",
+        "schedule": 86400.0,
+    },
 }
 
 # --- Reglas de negocio del flujo (diagrama "Base de conocimiento nivel 1") ---

@@ -1,4 +1,4 @@
-.PHONY: help up down dev-setup dev test test-backend test-frontend lint format smoke gate lock build typecheck
+.PHONY: help up down dev-setup dev test test-backend test-frontend lint format smoke gate lock build typecheck cov-gate
 
 PY ?= $(if $(wildcard backend/.venv/bin/python),backend/.venv/bin/python,python3)
 
@@ -24,6 +24,9 @@ test: test-backend test-frontend  ## Todas las pruebas
 
 test-backend:  ## pytest + cobertura
 	cd backend && ../$(PY) -m coverage run -m pytest -q && ../$(PY) -m coverage report
+
+cov-gate:      ## Cobertura por archivo crítico (NFR-M5); requiere `make test-backend` antes
+	cd backend && ../$(PY) ../scripts/coverage_gate.py
 
 test-frontend: ## Vitest + cobertura (umbral 100 % ramas en messages/store)
 	npm run test:coverage

@@ -107,6 +107,81 @@ Con `INTEGRATIONS_MODE=mock` el mismo cliente OpenAPI habla con una API simulada
 
 Para producción: `INTEGRATIONS_MODE=live`, `WUALA_API_URL`, `WUALA_API_TOKEN` y el spec real. Los textos de los artículos son **borradores**: reemplázalos con las políticas reales en el admin.
 
+## Plataforma de integración (API v1)
+
+Wuala, Slack o cualquier herramienta se conectan con un **token Bearer** y un **webhook firmado**. Todo vive bajo `/api/v1/` (la API anterior no cambia). Documentación interactiva: `GET /api/docs/` (Swagger) y `GET /api/schema/` (OpenAPI 3; en producción solo staff).
+
+### Integraciones y tokens (supervisores)
+
+```bash
+# 1. Crear la integración (devuelve signing_secret UNA sola vez)
+curl -X POST $API/api/v1/integrations/ -H "Authorization: Bearer $JWT" \
+  -H "Content-Type: application/json" -d '{"name":"wuala-core","kind":"wuala","require_signature":true}'
+# 2. Emitir un token con scopes (devuelve el token UNA sola vez; vence en 90 días, máximo 365)
+curl -X POST $API/api/v1/integrations/1/tokens/ -H "Authorization: Bearer $JWT" \
+  -H "Content-Type: application/json" -d '{"scopes":["hooks:write","requests:read","contracts:validate"]}'
+```
+
+- **Formato**: `wst_<prefijo8>_<secreto>`. Solo se guarda el hash SHA-256; logs y admin muestran `wst_<prefijo>***`.
+- **Scopes**: `hooks:write`, `requests:read`, `contracts:validate`, `contracts:execute`.
+- **Ciclo de vida**: `POST …/tokens/{id}/rotate` crea uno nuevo y deja el anterior válido 24 h. `POST …/tokens/{id}/revoke` lo invalida al instante. `POST /api/v1/integrations/{id}/signing-secret` rota el secreto de firma.
+
+### Webhook de entrada
+
+`POST /api/v1/hooks/inbound/` con `Authorization: Bearer wst_…` y `Idempotency-Key` (1 a 120 caracteres `[A-Za-z0-9._:-]`). Responde `202 {request_id, status, status_url}`; si la clave se repite, `200` con el mismo `request_id`.
+
+| `type` | `data` | Resultado |
+|---|---|---|
+| `contract.validate` | `contract`, `input` | validación sin ejecutar (scope `contracts:validate`) |
+| `contract.execute` | `contract`, `input`, `conversation_id?` | valida y ejecuta, o deja la corrección para aprobar (scope `contracts:execute`) |
+| `conversation.open` | `customer{name,email?,phone?,external_id?}`, `message`, `priority?` | caso directo a la cola humana (sin bot) |
+| `note.create` | `conversation_id`, `body` | nota interna |
+| `alert.raise` | `kind`, `severity`, `message`, `data?` | alerta `external.<kind>` |
+
+Orden de validación (del más barato al más caro): `401` token → `403` scope → `429` rate (120/min por token) → `503` saturación (más de 1000 pendientes, `Retry-After: 30`) → `413` más de 64 KB → `401` firma → `400` clave → `422` sobre → `409` clave usada con otro `type`. La petición **no** hace llamadas externas: el trabajo va a la cola `ingest` y el estado se consulta en `GET /api/v1/hooks/requests/{request_id}/` (scope `requests:read`). Si se envía `callback_url`, el resultado llega por POST firmado (cabeceras `X-WS-Timestamp`, `X-WS-Signature`, `X-WS-Request-Id`; 5 intentos con full jitter; solo `https` y destinos públicos, con defensa SSRF).
+
+**Firma** (obligatoria si `require_signature`; si se envía, siempre se verifica): `X-WS-Timestamp: <unix>` y `X-WS-Signature: sha256=<hex>` sobre `HMAC-SHA256(secret, f"{ts}." + cuerpo)`. Ventana de ±300 s; una firma repetida → `401 replayed`.
+
+```python
+import hashlib, hmac, json, time, uuid, httpx
+
+body = json.dumps({"type": "contract.validate",
+                   "data": {"contract": "order.cancel", "input": {"order_id": "A1235"}}}).encode()
+ts = int(time.time())
+sig = "sha256=" + hmac.new(SECRET.encode(), f"{ts}.".encode() + body, hashlib.sha256).hexdigest()
+r = httpx.post(f"{API}/api/v1/hooks/inbound/", content=body, timeout=5, headers={
+    "Authorization": f"Bearer {TOKEN}", "Content-Type": "application/json",
+    "Idempotency-Key": str(uuid.uuid4()), "X-WS-Timestamp": str(ts), "X-WS-Signature": sig})
+print(r.status_code, r.json())   # 202 {"request_id": …, "status": "accepted", "status_url": …}
+```
+
+### Contratos de validación
+
+Un contrato declara `input_schema` (JSON Schema), lecturas GET a Wuala (`lookups`), **todas** las precondiciones a evaluar (cada una con `code` y `message`) y una acción opcional. Vienen dos de serie:
+
+- **`order.cancel`**: cancela con aprobación de un agente. Se crea el caso y una corrección `proposed` de nivel 2; al aprobarla se ejecuta y se completa el webhook.
+- **`order.change_slot`**: cambia la franja sin aprobación, con ejecución directa e idempotente.
+
+Endpoints (JWT de agente o token con scope):
+
+- `GET /api/v1/contracts/`: catálogo, con caché y `ETag`/`304`.
+- `POST /api/v1/contracts/{key}/validate`: presupuesto de 5 s; si se excede responde `202 pending` y sigue en la cola.
+- `POST /api/v1/contracts/{key}/execute`: exige `Idempotency-Key`.
+- `GET /api/v1/contracts/validations/{id}/`: consulta una validación.
+
+Para publicar una versión nueva (supervisor), `POST /api/v1/contracts/`. La definición se valida contra el spec OpenAPI de Wuala y la versión anterior queda deshabilitada.
+
+### Alertas y operación
+
+- **Alertas automáticas**: `circuit.open`, `broker.down`, `ingest.shedding` y `conversations.stuck` se resuelven solas. Además, `contract.error`, `contract.execution_failed` y `callback.exhausted`.
+- **Deduplicación**: se agrupan por huella con un contador.
+- **Avisos**: llegan por WebSocket (evento `alert`) y por Slack si `SLACK_ALERT_WEBHOOK_URL` está definida, como máximo uno cada 5 min por alerta.
+- **API**: `GET /api/v1/alerts/`, `POST /api/v1/alerts/{id}/ack|resolve` y `GET /api/v1/ops/metrics` (contadores y p50/p95 de la última hora).
+- **Retención** (tarea diaria): borra el contenido de los pedidos con más de 30 días y las alertas resueltas con más de 90.
+- **Reprocesar** un pedido `failed`: `python manage.py reprocess_inbound <request_id>`.
+
+Producción: `FIELD_ENCRYPTION_KEY` (Fernet; cifra los secretos de firma en reposo) es **obligatoria**. El worker debe escuchar `-Q default,ai,integrations,ingest,callbacks`.
+
 ## IA
 
 `AI_PROVIDER=kb` responde con el artículo más relevante (gratis, determinista). `AI_PROVIDER=anthropic` + `ANTHROPIC_API_KEY` redacta la respuesta usando **solo** el artículo. Si la IA falla, responde con el artículo.
@@ -117,7 +192,7 @@ Comandos `{"type": …, "ref": n}` → confirmación `{"type":"ack","ref":n,"ok"
 
 - **Cliente** `ws/chat/?token=…&after=…`: `message.send`, `typing`, `sync`, `ping`
 - **Agente** `ws/agent/?token=<JWT>`: `conversation.subscribe|accept|resolve|transfer`, `message.send` (`internal` para notas), `correction.approve|reject`, `agent.status`, `typing`
-- **Eventos**: `hello`, `message.new`, `conversation.updated|assigned|event`, `queue.changed`, `correction.updated`, `agent.status`, `typing`
+- **Eventos**: `hello`, `message.new`, `conversation.updated|assigned|event`, `queue.changed`, `correction.updated`, `agent.status`, `typing`, `alert` (agentes)
 
 ## Resiliencia
 
@@ -131,8 +206,9 @@ Comandos `{"type": …, "ref": n}` → confirmación `{"type":"ack","ref":n,"ok"
 ```bash
 make test       # pytest (+ cobertura) y Vitest (100 % de ramas exigido en messages.ts y store.ts)
 make lint       # ruff, eslint, prettier, tsc
-make smoke      # E2E real: uvicorn + SQLite temporal; cliente y agentes por HTTP/WS (7 escenarios)
+make smoke      # E2E real: uvicorn + SQLite temporal; cliente, agentes e integraciones por HTTP/WS (13 escenarios)
 make gate       # puerta de arquitectura (infra/ci/architecture-gate.sh)
+make cov-gate   # cobertura por archivo crítico (tras make test-backend)
 make lock       # regenera los locks universales con hashes (requiere `pip install uv`)
 ```
 
@@ -151,6 +227,7 @@ Variables obligatorias (el backend **no arranca** sin ellas fuera de `DJANGO_ENV
 | `DJANGO_ALLOWED_HOSTS` | hosts reales, sin `*` |
 | `CORS_ALLOWED_ORIGINS`, `CSRF_TRUSTED_ORIGINS` | orígenes `https://` del widget y el panel |
 | `DATABASE_URL`, `REDIS_URL`, `CELERY_BROKER_URL` | servicios gestionados |
+| `FIELD_ENCRYPTION_KEY` | clave Fernet (varias separadas por coma para rotar): `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"` |
 
 Producción activa HTTPS forzado, HSTS (1 año; preload opcional con `DJANGO_HSTS_PRELOAD=1`), cookies seguras, CSP y **MFA (TOTP) obligatorio para el admin** (`ADMIN_REQUIRE_MFA`). `seed_support --demo` está bloqueado con `DJANGO_ENV=production`.
 

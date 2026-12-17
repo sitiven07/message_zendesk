@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import logging
 import math
+import re
 import time
 
 from django.conf import settings
@@ -30,6 +31,7 @@ from .resilience import RateLimited, RateLimiter
 security = logging.getLogger("security")
 
 WWW_AUTHENTICATE = 'Bearer error="invalid_token"'
+IDEMPOTENCY_RE = re.compile(r"^[A-Za-z0-9._:-]{1,120}$")
 
 
 class IntegrationPrincipal:
@@ -100,6 +102,18 @@ class HasScope(BasePermission):
             require_scope(request, view.required_scope)
             return True
         return bool(getattr(view, "allow_agents", False) and is_agent(request.user))
+
+
+def idempotency_key(headers) -> str:
+    """BR-WH-07 / BR-EX-02: `Idempotency-Key` obligatoria, 1 a 120 caracteres [A-Za-z0-9._:-]."""
+    key = (headers.get("Idempotency-Key") or "").strip()
+    if not IDEMPOTENCY_RE.match(key):
+        raise ApiError(
+            "idempotency_key_required",
+            "Cabecera Idempotency-Key obligatoria: 1 a 120 caracteres [A-Za-z0-9._:-].",
+            http_status=400,
+        )
+    return key
 
 
 def check_rate(token: IntegrationToken, *, clock=None) -> None:

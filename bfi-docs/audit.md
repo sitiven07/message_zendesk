@@ -511,3 +511,50 @@ Necesito que me desarrrolles proceso de endpoints y una documentacion para poder
 **Context**: AMENDMENT-1 — CONSTRUCTION U1 / Code Generation (en curso)
 
 ---
+
+## Amendment 1 — U1 Code Generation: continuación
+**Timestamp**: 2026-12-17T13:30:34Z
+**User Input**: "seguimos"
+**AI Response**: "Se continúa la generación (pasos 12-30): tokens, firma, ingesta, bandeja de entrada, callbacks SSRF-safe, contratos, API v1, gate de cobertura, AGATE-15/16/17, smoke 8-13, CI/compose, documentación y verificación con Postgres 16 + Redis 7 reales."
+**Context**: AMENDMENT-1 — CONSTRUCTION U1 / Code Generation (en curso)
+
+---
+
+## Amendment 1 — U1 Code Generation: completa (G2)
+**Timestamp**: 2026-12-17T13:30:34Z
+**AI Response**: "30/30 pasos. pytest 335 passed (SQLite) y 335 passed (Postgres 16 + Redis 7 en Docker); cov-gate 26 archivos críticos en verde (cobertura global 91 %); ruff limpio; check, makemigrations --check y check --deploy OK; OpenAPI sin avisos; Vitest 57 passed, eslint/prettier/tsc/build OK; smoke E2E 13/13 (aceptación p95 <= 20 ms en servidor); docker compose build OK. Resumen: bfi-docs/construction/u1-plataforma-integracion/code/code-summary.md (cumplimiento por regla, CONSEQ y 15 desviaciones)."
+**AGATE (salida literal)**:
+```
+✅ DJ-SEC-01 sin exec/eval en settings (2 objetivo(s))
+✅ DJ-SEC-02 SECRET_KEY no literal (2 objetivo(s))
+✅ DJ-SEC-03 DEBUG no forzado a True / hosts sin comodín (2 objetivo(s))
+✅ DJ-SEC-04 REST_FRAMEWORK definido en settings efectivos (1 objetivo(s))
+✅ DJ-SEC-07 sin os.system/subprocess en la capa API (5 objetivo(s))
+✅ DJ-ASYNC-02 sin encolar desde serializers (1 objetivo(s))
+✅ DJ-ASYNC-04 tareas sin except vacío ni gc.collect (5 objetivo(s))
+✅ DJ-ASYNC-05 sin dependencias duplicadas con versiones distintas (2 objetivo(s))
+✅ DJ-MODEL-02 sin default mutable en modelos (6 objetivo(s))
+✅ AIN-RES-02 tareas con reintento declaran límite acotado (4 objetivo(s))
+✅ AIN-RES-01 guarda de idempotencia en módulos de tarea [revisión] (5 objetivo(s))
+✅ AIN-RES-03 estado terminal tras agotar reintentos [revisión] (16 objetivo(s))
+✅ INT-OUT-01 control de tasa por proveedor (4 objetivo(s))
+✅ INT-OUT-02 reintento con backoff acotado (4 objetivo(s))
+✅ INT-OUT-03 timeout explícito en llamadas y clientes (4 objetivo(s))
+✅ AGATE-15 imports entre apps solo por fachada (71 objetivo(s))
+✅ AGATE-16 ingesta sin httpx ni cliente OpenAPI (sin I/O externo en la petición) (2 objetivo(s))
+✅ AGATE-17 toda tarea enrutada a una cola (5 objetivo(s))
+✅ FE-QA-06 100 % ramas en messages/store exigido por Vitest + MSW en api (3 objetivo(s))
+
+AGATE: ✅ VERDE (0 regla(s) bloqueante(s) con fallas)
+```
+**Context**: AMENDMENT-1 — CONSTRUCTION U1 / Code Generation
+
+---
+
+## Amendment 1 — U1 Code Generation: puerta presentada
+**Timestamp**: 2026-12-17T13:30:34Z
+**AI Prompt**: "Generación de Código Completa - u1-plataforma-integracion. ¿Solicitar cambios o continuar a Build and Test?"
+**User Response**: "(pendiente)"
+**Context**: AMENDMENT-1 — CONSTRUCTION U1 / Code Generation. Commit + push previo.
+
+---

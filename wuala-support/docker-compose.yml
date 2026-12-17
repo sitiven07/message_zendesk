@@ -53,7 +53,7 @@ services:
   # Colas separadas: la IA y las integraciones lentas no frenan la asignación.
   worker:
     <<: *backend
-    command: celery -A config worker -l info -Q default,ai,integrations --concurrency 4
+    command: celery -A config worker -l info -Q default,ai,integrations,ingest,callbacks --concurrency 4
     depends_on:
       migrate: { condition: service_completed_successfully }
 

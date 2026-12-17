@@ -16,7 +16,13 @@ DATABASES = {
 }
 CELERY_TASK_ALWAYS_EAGER = True
 CHANNEL_LAYERS = {"default": {"BACKEND": "channels.layers.InMemoryChannelLayer"}}
-CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
+# Caché en memoria por defecto. Para validar cache.add/incr atómicos (nonces, bulkhead, rate) en Redis real:
+#   TEST_REDIS_URL=redis://localhost:6379/15 python -m pytest
+CACHES = {
+    "default": {"BACKEND": "django.core.cache.backends.redis.RedisCache", "LOCATION": os.environ["TEST_REDIS_URL"]}
+    if os.environ.get("TEST_REDIS_URL")
+    else {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}
+}
 INTEGRATIONS = {**INTEGRATIONS, "MODE": "mock", "RETRY_BASE_SECONDS": 0.0, "RETRY_MAX_SECONDS": 0.0}  # noqa: F405
 AI = {**AI, "PROVIDER": "kb"}  # noqa: F405
 ADMIN_REQUIRE_MFA = False

@@ -26,8 +26,7 @@ from rest_framework.views import APIView
 from rest_framework_simplejwt.authentication import JWTAuthentication
 
 from apps.accounts.permissions import IsSupervisor
-from apps.integrations.auth import HasScope, IntegrationTokenAuthentication, integration_token
-from apps.integrations.ingest import IDEMPOTENCY_RE
+from apps.integrations.auth import HasScope, IntegrationTokenAuthentication, idempotency_key, integration_token
 from apps.integrations.openapi import _cached_spec
 from config.api_errors import ApiError
 from config.cache import cached, etag_for, invalidate
@@ -216,9 +215,7 @@ class ContractExecuteView(APIView):
         responses={200: RESULT},
     )
     def post(self, request, key: str):
-        idem = (request.headers.get("Idempotency-Key") or "").strip()
-        if not IDEMPOTENCY_RE.match(idem):
-            raise ApiError("idempotency_key_required", "Cabecera Idempotency-Key obligatoria.", http_status=400)
+        idem = idempotency_key(request.headers)
         ser = InputSerializer(data=request.data)
         ser.is_valid(raise_exception=True)
         _contract_or_404(key)

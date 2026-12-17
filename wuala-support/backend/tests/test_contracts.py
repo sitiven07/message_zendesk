@@ -374,3 +374,50 @@ def test_catalog_lists_enabled_contracts():
     assert keys == ["order.cancel", "order.change_slot"]
     with get_wuala_client() as client:
         assert client.has("cancelOrder")
+
+
+# ------------------------------------------------------------------ admin
+def _form_data(**kw):
+    from apps.contracts.admin import ContractForm
+
+    current = Contract.objects.get(key="order.change_slot")
+    data = {f: getattr(current, f) for f in ContractForm.Meta.fields}
+    data = {k: (json.dumps(v) if isinstance(v, dict | list) else v) for k, v in data.items()}
+    data.update(key="order.change_slot_v", **kw)
+    return ContractForm(data=data)
+
+
+def test_admin_form_accepts_valid_and_rejects_invalid_definitions():
+    assert _form_data().is_valid()
+    form = _form_data(action_operation="getOrder")
+    assert not form.is_valid() and "GET" in str(form.errors)
+
+
+def test_admin_validation_is_read_only(rf):
+    from django.contrib.admin.sites import site
+
+    from apps.contracts.admin import ContractValidationAdmin
+
+    assert ContractValidationAdmin(ContractValidation, site).has_add_permission(rf.get("/")) is False
+
+
+# ------------------------------------------------------------------ retención
+def test_purge_validations_in_batches_but_not_pending_ones():
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from apps.contracts.tasks import purge_contract_data
+
+    old = timezone.now() - timedelta(days=31)
+    for i in range(3):
+        validate("order.cancel", {"order_id": f"A123{i}"})
+    pending = services.execute("order.cancel", {"order_id": "A1235"}, idempotency_key="keep", origin="console")
+    recent = validate("order.cancel", {"order_id": "A1239"})
+    V.objects.exclude(pk=recent.pk).update(created_at=old)
+    assert services.purge(batch=2) == 3
+    assert V.objects.filter(purged_at__isnull=False, input={}, facts={}).count() == 3
+    pending.refresh_from_db()
+    recent.refresh_from_db()
+    assert pending.input and recent.input
+    assert purge_contract_data() == 0

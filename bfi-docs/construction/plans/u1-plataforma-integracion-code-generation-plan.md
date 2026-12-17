@@ -55,18 +55,18 @@
 - [x] **Paso 10**: tests `tests/test_alerts.py`: deduplicación (PBT: N repeticiones → 1 con `count = N`), ventana de Slack, Slack apagado sin URL, auto-resolución, evento WS recibido por el consumer de agente, API con permisos y número de consultas.
 
 ### D. Integraciones: tokens, firma, ingesta y callbacks (C-04)
-- [ ] **Paso 11**: `integrations/models.py`: `Integration` (`signing_secret` cifrado), `IntegrationToken` e `InboundRequest`, con la migración `0003` (aditiva, con índices y constraints). Admin sin mostrar hashes ni secretos.
-- [ ] **Paso 12**: `integrations/tokens.py` (BR-TK), `signing.py` (BR-WH-06, nonce) y `auth.py` (`IntegrationTokenAuthentication`, `HasScope`, `IngestThrottle`).
-- [ ] **Paso 13**: `integrations/ingest.py` (`parse_envelope`, `check_capacity` con histéresis y alerta, `accept` con carrera de idempotencia) y `handlers.py` (registro y handlers `conversation.open`, `note.create` y `alert.raise`; los de contratos se registran en el paso 17).
-- [ ] **Paso 14**: `integrations/callbacks.py` (`assert_safe_url` con resolutor inyectable, transporte con IP fijada, `post_signed`). `integrations/tasks.py` gana:
+- [x] **Paso 11**: `integrations/models.py`: `Integration` (`signing_secret` cifrado), `IntegrationToken` e `InboundRequest`, con la migración `0003` (aditiva, con índices y constraints). Admin sin mostrar hashes ni secretos.
+- [x] **Paso 12**: `integrations/tokens.py` (BR-TK), `signing.py` (BR-WH-06, nonce) y `auth.py` (`IntegrationTokenAuthentication`, `HasScope`, `IngestThrottle`).
+- [x] **Paso 13**: `integrations/ingest.py` (`parse_envelope`, `check_capacity` con histéresis y alerta, `accept` con carrera de idempotencia) y `handlers.py` (registro y handlers `conversation.open`, `note.create` y `alert.raise`; los de contratos se registran en el paso 17).
+- [x] **Paso 14**: `integrations/callbacks.py` (`assert_safe_url` con resolutor inyectable, transporte con IP fijada, `post_signed`). `integrations/tasks.py` gana:
   - `process_inbound` (`skip_locked` y `run_resilient`).
   - `deliver_callback`.
   - `requeue_stale_inbound`.
   - `purge_integration_data`.
   - `reprocess_inbound`.
   - Además, el comando `manage.py reprocess_inbound`.
-- [ ] **Paso 15**: `conversations/services.py` gana un parámetro opcional, aditivo: `open_conversation(..., context=None)`. El `client_msg_id` de `post_customer_message` ya existe y no cambia.
-- [ ] **Paso 16**: tests `tests/test_tokens.py`, `test_signing.py` (PBT de ida y vuelta y de mutación), `test_ingest.py` y `test_callbacks.py`:
+- [x] **Paso 15**: `conversations/services.py` gana un parámetro opcional, aditivo: `open_conversation(..., context=None)`. El `client_msg_id` de `post_customer_message` ya existe y no cambia.
+- [x] **Paso 16**: tests `tests/test_tokens.py`, `test_signing.py` (PBT de ida y vuelta y de mutación), `test_ingest.py` y `test_callbacks.py`:
   - Orden de errores 401/403/429/503/413/401-firma/400/422/409.
   - Idempotencia 202→200.
   - Sin I/O externo y como máximo 6 consultas.
@@ -77,7 +77,7 @@
   - Ruta del webhook a la tarea en eager.
 
 ### E. Contratos (C-05)
-- [ ] **Paso 17**: app `apps/contracts`:
+- [x] **Paso 17**: app `apps/contracts`:
   - `models.Contract` y `ContractValidation`, con su migración `0001`.
   - `schema.py` (`jsonschema`, `lru_cache`).
   - `validate_definition` (BR-CT-07, contra el spec OpenAPI).
@@ -85,8 +85,8 @@
   - `services.validate/execute` (BR-EX-03 crea el caso y la `Correction`; BR-EX-04 ejecuta directo).
   - Hook al terminar una `Correction`, que actualiza la validación y el `InboundRequest` y dispara el callback (modifica `integrations/tasks.execute_correction` y `services.reject` con una llamada de una línea a un hook registrado).
   - Registro de los handlers `contract.validate` y `contract.execute`.
-- [ ] **Paso 18**: migración de datos `contracts/0002_seed_contracts.py` (aditiva e idempotente) con `order.cancel` v1 y `order.change_slot` v1, más el admin con validación de la definición.
-- [ ] **Paso 19**: tests `tests/test_contracts.py`:
+- [x] **Paso 18**: migración de datos `contracts/0002_seed_contracts.py` (aditiva e idempotente) con `order.cancel` v1 y `order.change_slot` v1, más el admin con validación de la definición.
+- [x] **Paso 19**: tests `tests/test_contracts.py`:
   - Toda la tabla de ejemplos del FD con el mock (incluido X125 → solo `order.not_found`).
   - Entrada inválida sin llamar a Wuala.
   - Error y alerta.
@@ -95,35 +95,35 @@
   - Definición inválida rechazada.
 
 ### F. API v1 y documentación OpenAPI
-- [ ] **Paso 20**: `integrations/api_v1.py`:
+- [x] **Paso 20**: `integrations/api_v1.py`:
   - CRUD de integraciones.
   - Emitir, revocar y rotar tokens (supervisor).
   - `POST /hooks/inbound/` y `GET /hooks/requests/{id}/`.
   - `GET /ops/metrics`.
-- [ ] **Paso 21**: `contracts/api_v1.py`: catálogo con `cached` y ETag, detalle, CRUD para supervisores y `POST /{key}/validate|execute`. Doble autenticación (JWT de agente o token con scope).
-- [ ] **Paso 22**: `config/urls_v1.py` montado en `/api/v1/`, más `/api/schema/` y `/api/docs/` (staff fuera de local). Exception handler v1 con el envelope `{"error":{...}}` solo bajo `/api/v1/`; la API actual conserva su formato (P10).
-- [ ] **Paso 23**: tests `tests/test_api_v1.py`: permisos (agente, supervisor, token y scopes), paginación por cursor, envelope de errores, ETag/304, consultas por listado y `/api/schema/` sin errores de generación.
+- [x] **Paso 21**: `contracts/api_v1.py`: catálogo con `cached` y ETag, detalle, CRUD para supervisores y `POST /{key}/validate|execute`. Doble autenticación (JWT de agente o token con scope).
+- [x] **Paso 22**: `config/urls_v1.py` montado en `/api/v1/`, más `/api/schema/` y `/api/docs/` (staff fuera de local). Exception handler v1 con el envelope `{"error":{...}}` solo bajo `/api/v1/`; la API actual conserva su formato (P10).
+- [x] **Paso 23**: tests `tests/test_api_v1.py`: permisos (agente, supervisor, token y scopes), paginación por cursor, envelope de errores, ETag/304, consultas por listado y `/api/schema/` sin errores de generación.
 
 ### G. Calidad, gate y smoke
-- [ ] **Paso 24**: `scripts/coverage_gate.py`, con umbrales por archivo (NFR-M5) y el target `make cov-gate`.
-- [ ] **Paso 25**: `infra/ci/architecture-gate.sh`:
+- [x] **Paso 24**: `scripts/coverage_gate.py`, con umbrales por archivo (NFR-M5) y el target `make cov-gate`.
+- [x] **Paso 25**: `infra/ci/architecture-gate.sh`:
   - AGATE-15: imports entre apps solo por `services`, `models`, `realtime`, `dispatch`, `resilience`, `openapi`, `rules`, `handlers` o `permissions`.
   - AGATE-16: `ingest.py` y la vista de ingesta sin `httpx` ni `OpenAPIClient`.
   - AGATE-17: toda `@shared_task` nueva tiene ruta de cola en `CELERY_TASK_ROUTES`.
   - AGATE-04/INT-OUT incluyen `callbacks.py` y `notify.py` (`timeout=` explícito).
-- [ ] **Paso 26**: `scripts/smoke_e2e.py` (escenarios añadidos; los 7 actuales intactos):
+- [x] **Paso 26**: `scripts/smoke_e2e.py` (escenarios añadidos; los 7 actuales intactos):
   - (8) crear integración y token por la API de supervisor;
   - (9) webhook firmado `contract.validate` (A1235) → GET `done/valid`;
   - (10) el mismo webhook repetido → 200 con el mismo id; replay de la firma → 401;
   - (11) `contract.execute` `order.cancel` → caso en cola con Correction → aprobar por WS → GET `done/executed`, con callback recibido por un servidor HTTP local;
   - (12) `alert.raise` → evento `alert` en el WS de agente;
   - (13) latencia: 200 webhooks, p95 < 50 ms (NFR-R1).
-- [ ] **Paso 27**: `.gitlab-ci.yml`: `cov-gate` en el job de tests del backend. `docker-compose.yml`: el worker escucha `-Q default,ingest,callbacks`.
+- [x] **Paso 27**: `.gitlab-ci.yml`: `cov-gate` en el job de tests del backend. `docker-compose.yml`: el worker escucha `-Q default,ingest,callbacks`.
 
 ### H. Documentación y cierre
-- [ ] **Paso 28**: README (sección "Plataforma de integración": tokens, webhook, firma con ejemplos en curl y Python, contratos y alertas) y `CLAUDE.md` (CTX-02: apps nuevas, comandos y número de tests).
-- [ ] **Paso 29**: `bfi-docs/construction/u1-plataforma-integracion/code/code-summary.md`, con archivos creados y modificados, tests, cumplimiento por regla (resumen compliant/non-compliant/N/A) y desviaciones.
-- [ ] **Paso 30**: verificación local completa: pytest, cobertura por archivo, ruff y ruff format, `manage.py check` y `check --deploy` (con env de producción simulado), `makemigrations --check`, AGATE, Vitest y build (sin regresión) y smoke completo.
+- [x] **Paso 28**: README (sección "Plataforma de integración": tokens, webhook, firma con ejemplos en curl y Python, contratos y alertas) y `CLAUDE.md` (CTX-02: apps nuevas, comandos y número de tests).
+- [x] **Paso 29**: `bfi-docs/construction/u1-plataforma-integracion/code/code-summary.md`, con archivos creados y modificados, tests, cumplimiento por regla (resumen compliant/non-compliant/N/A) y desviaciones.
+- [x] **Paso 30**: verificación local completa: pytest, cobertura por archivo, ruff y ruff format, `manage.py check` y `check --deploy` (con env de producción simulado), `makemigrations --check`, AGATE, Vitest y build (sin regresión) y smoke completo.
   - **Añadido (2026-12-17, Docker disponible)**: pytest también contra **Postgres 16 + Redis 7 reales** en contenedores (`TEST_DATABASE_URL`, `REDIS_URL`) y `docker compose build`. Complementa SQLite (no lo reemplaza) y reduce el CONSEQ de A1-D10 y NFR-D1.
 
 ## Trazabilidad

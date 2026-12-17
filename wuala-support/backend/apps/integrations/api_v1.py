@@ -251,7 +251,9 @@ class InboundHookView(_HookView):
             metrics.incr("ingest.rejected")
             raise
         metrics.incr("ingest.accepted" if created else "ingest.duplicate")
-        metrics.observe_latency("ingest", (time.perf_counter() - t0) * 1000)
+        metrics.observe_latency("ingest", (time.perf_counter() - t0) * 1000)  # NFR-R1: solo la aceptación
+        if created:
+            ingest.schedule(req.id)
         body = {
             "request_id": str(req.public_id),
             "status": req.status,

@@ -286,3 +286,25 @@ def correction_finished(correction) -> None:
 
 def budget() -> float:
     return float(settings.INTEGRATION_PLATFORM["CONTRACT_BUDGET_S"])
+
+
+# ============================================================ retención (BR-RT-01)
+def purge(*, days: int | None = None, batch: int = 500, now=None) -> int:
+    """Vacía `input`, `facts` y `execution_result` de validaciones antiguas, por lotes con update()."""
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    days = int(settings.INTEGRATION_PLATFORM["RETENTION_DAYS"]) if days is None else days
+    now = now or timezone.now()
+    cutoff = now - timedelta(days=days)
+    total = 0
+    while True:
+        ids = list(
+            V.objects.filter(created_at__lt=cutoff, purged_at__isnull=True)
+            .exclude(execution__in=(V.Execution.PENDING_APPROVAL, V.Execution.RUNNING))
+            .values_list("id", flat=True)[:batch]
+        )
+        if not ids:
+            return total
+        total += V.objects.filter(id__in=ids).update(input={}, facts={}, execution_result={}, purged_at=now)

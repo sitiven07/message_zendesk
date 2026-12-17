@@ -3,7 +3,7 @@
 Plataforma de soporte de Wuala (chat en tiempo real, bot con base de conocimiento, correcciones en la API de Wuala vía OpenAPI). Idioma: **español** en documentación y comunicación. Workflow BFI: estado en `bfi-docs/bfi-state.md`, bitácora en `bfi-docs/audit.md` (solo anexar).
 
 ## Estructura
-- `wuala-support/backend/`: Django 5.2 ASGI + DRF + Channels + Celery (`apps/conversations`, `apps/knowledge`, `apps/integrations`, `config/`)
+- `wuala-support/backend/`: Django 5.2 ASGI + DRF + Channels + Celery (`apps/conversations`, `apps/knowledge`, `apps/integrations`, `apps/alerts`, `apps/contracts`, `config/`). API v1 en `/api/v1/` (`config/urls_v1.py`), OpenAPI en `/api/docs/`
 - `wuala-support/apps/widget`, `apps/agent-desk`: React + Vite · `packages/support-sdk`: cliente WS y tipos
 - `wuala-support/infra/ci/architecture-gate.sh` (AGATE) · `.gitlab-ci.yml` · `scripts/` (dev, smoke)
 - `bfi-docs/`: documentación (nunca código) · `wuala-support.bak-20261216/`: respaldo previo al hardening (no tocar)
@@ -13,9 +13,10 @@ Plataforma de soporte de Wuala (chat en tiempo real, bot con base de conocimient
 ```powershell
 .\scripts\dev.ps1 setup                          # venv + deps con hashes + npm + migrate + demo
 .\scripts\dev.ps1 run                            # :8000 backend · :5173 widget · :5174 panel (ana / wuala1234)
-cd backend; .venv\Scripts\python -m pytest -q    # 93 tests
+cd backend; .venv\Scripts\python -m pytest -q    # 335 tests
+cd backend; .venv\Scripts\python -m coverage run -m pytest -q; .venv\Scripts\python ..\scripts\coverage_gate.py   # NFR-M5
 npm test                                         # Vitest, 57 tests (umbral 100 % ramas)
-backend\.venv\Scripts\python scripts\smoke_e2e.py   # E2E real, 7 escenarios
+backend\.venv\Scripts\python scripts\smoke_e2e.py   # E2E real, 13 escenarios
 sh infra/ci/architecture-gate.sh                 # AGATE, < 1 s
 npm run build; npm run lint; npm run format:check; npm run typecheck
 cd backend; .venv\Scripts\python -m ruff check . ..\scripts; .venv\Scripts\python -m ruff format --check . ..\scripts
@@ -25,7 +26,9 @@ Linux/macOS: `make dev-setup`, `make dev`, `make test`, `make lint`, `make smoke
 ## Convenciones que el gate y los tests hacen cumplir
 - Toda escritura de conversación pasa por `backend/apps/conversations/services.py`. Las tareas se encolan con `dispatch.safe_delay` (nunca `.delay` directo) y su cuerpo va en `dispatch.run_resilient`.
 - Las llamadas salientes usan `integrations/resilience.py` (rate limit + circuit breaker + `retry_reads` solo en lecturas) y `timeout=` explícito (INT-OUT-01/02/03).
-- Las escrituras a Wuala llevan `idempotency_key`. Una corrección `running` jamás se reejecuta.
+- Las escrituras a Wuala llevan `idempotency_key`. Una corrección `running` jamás se reejecuta (tampoco una ejecución de contrato `running`).
+- Imports entre apps solo por fachada (`services`, `models`, `handlers`, `dispatch`, `resilience`…; AGATE-15). La ingesta del webhook no hace I/O externo (AGATE-16). Toda `@shared_task` tiene ruta en `CELERY_TASK_ROUTES` (AGATE-17).
+- API v1: envelope `{"error":{"code","message","details?"}}` solo bajo `/api/v1/`; paginación por cursor. Tokens `wst_` solo se muestran una vez y se loguean enmascarados.
 - Settings seguros por defecto: `DJANGO_ENV=production` salvo `.env.local`. Nada de `SECRET_KEY` literal, `DEBUG=True` ni `ALLOWED_HOSTS=*`.
 - Sin `default=[]`/`{}` en modelos. Migraciones solo aditivas. Protocolo WS, API REST y textos del bot compatibles.
 - Dependencias: editar `requirements*.in` y regenerar con `make lock` (uv universal + hashes). Nunca editar los `.txt` a mano.

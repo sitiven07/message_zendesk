@@ -51,6 +51,7 @@ test:backend:
   script:
     - coverage run -m pytest -q --junitxml=../junit-backend.xml
     - coverage report
+    - python ../scripts/coverage_gate.py # NFR-M5: umbral por archivo crítico
     - coverage xml -o ../coverage-backend.xml
   coverage: '/^TOTAL.*\s(\d+(?:\.\d+)?)%/'
   artifacts:

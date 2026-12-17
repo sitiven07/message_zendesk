@@ -1,3 +1,6 @@
+"""Tareas de alertas (cola `callbacks`). Es idempotente: el aviso a Slack lo acota la ventana de
+silencio (`notified_at`) de cada alerta; un id inexistente se ignora."""
+
 from celery import shared_task
 from django.conf import settings
 

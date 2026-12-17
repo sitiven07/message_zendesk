@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import json
 import logging
-import re
 import time
 from dataclasses import dataclass
 from urllib.parse import urlsplit
@@ -21,12 +20,11 @@ from django.db import IntegrityError, transaction
 
 from config.api_errors import ApiError
 
-from . import handlers, signing
+from . import auth, handlers, signing
 from .models import InboundRequest, Integration
 
 log = logging.getLogger(__name__)
 
-IDEMPOTENCY_RE = re.compile(r"^[A-Za-z0-9._:-]{1,120}$")
 PENDING_KEY = "ingest:pending"
 SHEDDING_KEY = "ingest:shedding"
 PENDING_TTL_S = 2
@@ -113,15 +111,7 @@ def check_signature(integration: Integration, headers, body: bytes, *, now: int 
 
 
 # ------------------------------------------------------------ BR-WH-07 clave
-def idempotency_key(headers) -> str:
-    key = (headers.get("Idempotency-Key") or "").strip()
-    if not IDEMPOTENCY_RE.match(key):
-        raise ApiError(
-            "idempotency_key_required",
-            "Cabecera Idempotency-Key obligatoria: 1 a 120 caracteres [A-Za-z0-9._:-].",
-            http_status=400,
-        )
-    return key
+idempotency_key = auth.idempotency_key
 
 
 # ------------------------------------------------------------ BR-WH-08 sobre
@@ -181,7 +171,11 @@ def _existing(integration: Integration, key: str, type_: str) -> InboundRequest 
 def accept(
     integration: Integration, *, key: str, envelope: Envelope, token_prefix: str = ""
 ) -> tuple[InboundRequest, bool]:
-    """Devuelve (pedido, creado). Un duplicado (o una carrera) devuelve el original."""
+    """
+    Devuelve (pedido, creado). Un duplicado (o una carrera) devuelve el original.
+    El encolado lo hace quien llama, tras el commit (`schedule`): así la latencia de
+    aceptación se mide sin el procesamiento (que en modo eager correría en línea).
+    """
     if (found := _existing(integration, key, envelope.type)) is not None:
         return found, False
     try:
@@ -194,10 +188,14 @@ def accept(
                 payload={"data": envelope.data},
                 callback_url=envelope.callback_url,
             )
-            transaction.on_commit(lambda: enqueue(req.id))
     except IntegrityError:  # dos entregas simultáneas de la misma clave
         return _existing(integration, key, envelope.type), False
     return req, True
+
+
+def schedule(request_id: int) -> None:
+    """Encola tras el commit de la transacción en curso (o de inmediato en autocommit)."""
+    transaction.on_commit(lambda: enqueue(request_id))
 
 
 def enqueue(request_id: int) -> bool:

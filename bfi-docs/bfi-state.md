@@ -14,7 +14,7 @@
 - **Project**: wuala-support
 - **Project Type**: Brownfield
 - **Start Date**: 2026-12-16T21:16:28Z
-- **Current Stage**: AMENDMENT-1 — CONSTRUCTION U1 Code Generation (generando)
+- **Current Stage**: AMENDMENT-1 — CONSTRUCTION U1 Code Generation (completa, esperando aprobación)
 
 ## Workspace State
 - **Existing Code**: Yes
@@ -23,7 +23,7 @@
 - **Project Structure**: Monolito modular backend + 2 SPAs + SDK compartido (monorepo)
 - **Reverse Engineering Needed**: Yes
 - **Workspace Root**: c:/Users/sopor/OneDrive/Desktop/liquidador/wuala-support
-- **Tooling local**: Python 3.13.1, Node 18.20.5, sin Docker, sin Redis
+- **Tooling local**: Python 3.13.1, Node 18.20.5, Docker 29.10.2 + Compose v5.8.1 (Postgres 16 y Redis 7 en contenedores para pruebas)
 
 ## Code Location Rules
 - **Application Code**: wuala-support/ (brownfield, en su sitio; NEVER in bfi-docs/)

@@ -2,6 +2,8 @@
 # Architecture Gate (AGATE) — wuala-support.
 # Reglas bloqueantes compiladas de las extensiones activas (ver bfi-docs/.../code-generation-plan.md):
 #   DJ-SEC-01/02/03/04/07 · DJ-ASYNC-02/04/05 · DJ-MODEL-02 · AIN-RES-02 · INT-OUT-01/02/03 · FE-QA-06 (adaptado)
+#   amendment-1 (U1): AGATE-15 (imports entre apps por fachada) · AGATE-16 (ingesta sin I/O externo)
+#                     AGATE-17 (toda tarea enrutada a una cola)
 # Revisión humana (no bloquean): AIN-RES-01, AIN-RES-03.
 # Contrato: POSIX + python3 sin dependencias; una línea ✅/❌ por regla; exit 0/1; < 10 s.
 # Uso: sh infra/ci/architecture-gate.sh [raíz-del-proyecto]
@@ -66,7 +68,23 @@ models = files("*/models.py", "*/models/*.py")
 api_layer = files("*/views.py", "*/views/*.py", "*/api/*.py", "*/consumers.py", "*/serializers.py", "*/serializers/*.py")
 serializers = files("*/serializers.py", "*/serializers/*.py", "*/api/serializers*.py")
 # Adaptadores salientes de este stack: cliente OpenAPI de Wuala y cliente del LLM.
-adapters = [p for p in (APPS / "integrations" / "openapi.py", APPS / "knowledge" / "ai.py") if p.exists()]
+# amendment-1: callbacks salientes y notificación a Slack.
+adapters = [
+    p
+    for p in (
+        APPS / "integrations" / "openapi.py",
+        APPS / "knowledge" / "ai.py",
+        APPS / "integrations" / "callbacks.py",
+        APPS / "alerts" / "notify.py",
+    )
+    if p.exists()
+]
+
+
+def adapter_text(path: Path) -> str:
+    """El adaptador más la tarea de su app: el reintento puede vivir en la tarea (run_resilient)."""
+    tasks_py = path.parent / "tasks.py"
+    return path.read_text("utf-8") + (tasks_py.read_text("utf-8") if tasks_py.exists() else "")
 
 # ------------------------------------------------------------------ Django · seguridad
 report("DJ-SEC-01", "sin exec/eval en settings", settings_files, grep(settings_files, r"exec\(open\(|\beval\("))
@@ -140,13 +158,13 @@ report(
     "INT-OUT-01",
     "control de tasa por proveedor",
     adapters,
-    [f"{a.relative_to(ROOT)}: sin rate limit" for a in adapters if not re.search(r"RateLimit|Limiter|for_provider\(", a.read_text("utf-8"))],
+    [f"{a.relative_to(ROOT)}: sin rate limit" for a in adapters if not re.search(r"RateLimit|Limiter|for_provider\(|Bulkhead|bulkhead_for\(", a.read_text("utf-8"))],
 )
 report(
     "INT-OUT-02",
     "reintento con backoff acotado",
     adapters,
-    [f"{a.relative_to(ROOT)}: sin política de reintento" for a in adapters if not re.search(r"retry_reads|backoff|jitter", a.read_text("utf-8"))],
+    [f"{a.relative_to(ROOT)}: sin política de reintento" for a in adapters if not re.search(r"retry_reads|backoff|jitter|run_resilient", adapter_text(a))],
 )
 
 HTTP_FUNCS = {"get", "post", "put", "patch", "delete", "request", "stream"}
@@ -172,6 +190,61 @@ def missing_timeouts(path: Path):
 
 
 report("INT-OUT-03", "timeout explícito en llamadas y clientes", adapters, [v for a in adapters for v in missing_timeouts(a)])
+
+# ------------------------------------------------------------------ amendment-1 (U1)
+# Fachadas públicas de cada app. `tasks` se admite solo para obtener el objeto tarea que se
+# encola con dispatch.safe_delay; `ws_auth` es la fachada de autenticación WS de accounts.
+FACADES = {
+    "services", "models", "realtime", "dispatch", "resilience", "openapi", "rules", "handlers",
+    "permissions", "schemas", "auth", "engine", "tasks", "ws_auth",
+}
+
+
+def cross_app_imports(path: Path):
+    """AGATE-15: `apps.<otra>.<módulo>` solo si el módulo es una fachada pública."""
+    own = path.relative_to(APPS).parts[0]
+    out = []
+    for node in ast.walk(ast.parse(path.read_text("utf-8"))):
+        names = []
+        if isinstance(node, ast.ImportFrom) and node.module and node.module.startswith("apps."):
+            parts = node.module.split(".")
+            names = [(parts, alias.name) for alias in node.names]
+        elif isinstance(node, ast.Import):
+            names = [(a.name.split("."), None) for a in node.names if a.name.startswith("apps.")]
+        for parts, alias in names:
+            if len(parts) < 2 or parts[1] == own:
+                continue
+            module = parts[2] if len(parts) > 2 else alias
+            if module not in FACADES:
+                out.append(f"{path.relative_to(ROOT)}:{node.lineno}: apps.{parts[1]}.{module}")
+    return out
+
+
+app_modules = [p for p in files("*/*.py", "*/*/*.py") if "tests" not in p.parts and "management" not in p.parts]
+report("AGATE-15", "imports entre apps solo por fachada", app_modules, [v for p in app_modules for v in cross_app_imports(p)])
+
+ingest_files = [p for p in (APPS / "integrations" / "ingest.py", APPS / "integrations" / "api_v1.py") if p.exists()]
+report(
+    "AGATE-16",
+    "ingesta sin httpx ni cliente OpenAPI (sin I/O externo en la petición)",
+    ingest_files,
+    grep(ingest_files, r"^\s*(import httpx|from httpx)|OpenAPIClient|get_wuala_client"),
+)
+
+routes_src = (SETTINGS / "settings.py").read_text("utf-8")
+routes_block = re.search(r"CELERY_TASK_ROUTES\s*=\s*\{(.*?)\n\}", routes_src, re.S)
+route_keys = re.findall(r"[\"']([\w.*]+)[\"']\s*:", routes_block[1]) if routes_block else []
+unrouted = []
+for t in tasks:
+    module = ".".join(t.relative_to(BACKEND).with_suffix("").parts)
+    for node in ast.walk(ast.parse(t.read_text("utf-8"))):
+        if isinstance(node, ast.FunctionDef) and any(
+            "shared_task" in ast.unparse(d) for d in node.decorator_list
+        ):
+            name = f"{module}.{node.name}"
+            if not any(re.fullmatch(k.replace(".", r"\.").replace("*", ".*"), name) for k in route_keys):
+                unrouted.append(f"{t.relative_to(ROOT)}: {name} sin ruta en CELERY_TASK_ROUTES")
+report("AGATE-17", "toda tarea enrutada a una cola", tasks, unrouted)
 
 # ------------------------------------------------------------------ frontend (FE-QA-06 adaptado)
 vitest = ROOT / "vitest.config.ts"
