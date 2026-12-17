@@ -4,11 +4,11 @@
 **Instrucciones**: responde cada `[Answer]:` y escribe "listo" en el chat.
 
 ## Plan
-- [ ] Patrones de resiliencia: bulkhead, breaker por destino, full jitter, reencolado, efecto una sola vez → `nfr-design-patterns.md`
-- [ ] Patrones de escalabilidad: colas separadas, workers por cola, ASGI stateless
-- [ ] Patrones de rendimiento: ruta rápida de ingesta, caché anti-estampida, métricas O(1)
-- [ ] Patrones de seguridad: cadena de verificación del webhook, SSRF, cifrado del secreto, enmascarado
-- [ ] Componentes lógicos y su configuración → `logical-components.md`
+- [x] Patrones de resiliencia: bulkhead, breaker por destino, full jitter, reencolado, efecto una sola vez → `nfr-design-patterns.md`
+- [x] Patrones de escalabilidad: colas separadas, workers por cola, ASGI stateless
+- [x] Patrones de rendimiento: ruta rápida de ingesta, caché anti-estampida, métricas O(1)
+- [x] Patrones de seguridad: cadena de verificación del webhook, SSRF, cifrado del secreto, enmascarado
+- [x] Componentes lógicos y su configuración → `logical-components.md`
 
 ## Categorías resueltas sin pregunta
 | Categoría | Resolución |
@@ -25,7 +25,7 @@ A) Falla rápido con `TransientError("bulkhead_full")` y la tarea se reintenta c
 B) Espera hasta 500 ms a que se libere un cupo y luego falla (menos reintentos, pero el worker queda ocupado esperando)
 C) Other (please describe after [Answer]: tag below)
 
-[Answer]: 
+[Answer]: a
 
 ## Question 2
 ¿Cómo se implementa el bulkhead sobre la caché (Redis en producción)?
@@ -34,7 +34,7 @@ A) Cupos con nombre: N claves `bh:<proveedor>:<i>`, que se toman con `cache.add`
 B) Un contador `incr`/`decr`. Es O(1), pero si un worker muere a mitad, el contador queda inflado hasta un reinicio manual.
 C) Other (please describe after [Answer]: tag below)
 
-[Answer]: 
+[Answer]: A
 
 ## Question 3
 ¿Qué patrón anti-estampida usa `cached()`?
@@ -43,7 +43,7 @@ A) Lock de recomputación más valor anterior: al vencer, un solo proceso recalc
 B) Expiración temprana probabilística (XFetch): cada lector puede adelantarse al vencimiento con una probabilidad creciente. Sin locks, pero menos predecible y más difícil de probar.
 C) Other (please describe after [Answer]: tag below)
 
-[Answer]: 
+[Answer]: a
 
 ## Question 4
 ¿Cómo se guardan las métricas internas por minuto (NFR-O2)?
@@ -52,4 +52,4 @@ A) Una clave por métrica y minuto (`m:<métrica>:<yyyymmddHHMM>`, `incr`, TTL d
 B) Guardar las métricas en una tabla de la BD (más duradero, pero escribe en cada pedido)
 C) Other (please describe after [Answer]: tag below)
 
-[Answer]: 
+[Answer]: a

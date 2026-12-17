@@ -463,3 +463,19 @@ Necesito que me desarrrolles proceso de endpoints y una documentacion para poder
 **Context**: AMENDMENT-1 — CONSTRUCTION U1 / NFR Requirements → NFR Design
 
 ---
+
+## Amendment 1 — U1 NFR Design: respuestas y artefactos
+**Timestamp**: 2026-12-17T02:34:53Z
+**User Input**: "listo"
+**AI Response**: "NFRD-U1 Q1..Q4 = A. Generados nfr-design-patterns.md (P-RES-01..06 bulkhead por cupos/breaker por destino/full jitter/inbox+barrido/efecto una vez/degradación; P-ESC-01..04; P-REN-01..04 ruta rápida, cached() anti-estampida, métricas O(1); P-SEG-01..04 cadena webhook, STRIDE, SSRF con IP fijada, Fernet) y logical-components.md (LC-01..LC-20, AGATE-15..17, procesos por cola)."
+**Context**: AMENDMENT-1 — CONSTRUCTION U1 / NFR Design
+
+---
+
+## Amendment 1 — U1 NFR Design: puerta presentada
+**Timestamp**: 2026-12-17T02:34:53Z
+**AI Prompt**: "🎨 Diseño de NFR Completo - u1-plataforma-integracion — ¿Solicitar cambios o continuar a Code Generation?"
+**User Response**: "(pendiente)"
+**Context**: AMENDMENT-1 — CONSTRUCTION U1 / NFR Design. Commit + push previo.
+
+---
