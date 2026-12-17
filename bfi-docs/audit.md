@@ -391,3 +391,19 @@ Necesito que me desarrrolles proceso de endpoints y una documentacion para poder
 **Context**: AMENDMENT-1 — INCEPTION / Application Design → Units Generation
 
 ---
+
+## Amendment 1 — Units Generation: plan aprobado y artefactos
+**Timestamp**: 2026-12-17T02:20:28Z
+**User Input**: "listpo"
+**AI Response**: "Respuestas UG-Q1..Q3 = A; plan aprobado ('listo'). Generados unit-of-work.md (U1..U4 con alcance y criterios de salida), unit-of-work-dependency.md (U1→U2→U3→U4, contratos entre unidades congelados), unit-of-work-story-map.md (12 FR, 7 SEC, 11 NFR con unidad dueña)."
+**Context**: AMENDMENT-1 — INCEPTION / Units Generation
+
+---
+
+## Amendment 1 — Units Generation: puerta presentada
+**Timestamp**: 2026-12-17T02:20:28Z
+**AI Prompt**: "🔧 Generación de Unidades Completa — ¿Solicitar cambios o aprobar y proceder a CONSTRUCTION (U1 Functional Design)?"
+**User Response**: "(pendiente)"
+**Context**: AMENDMENT-1 — INCEPTION / Units Generation. Commit + push previo.
+
+---

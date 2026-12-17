@@ -4,10 +4,10 @@
 **Instrucciones**: responde cada `[Answer]:` y escribe "listo" en el chat. **Al escribir "listo" apruebas este plan** y paso a generar los artefactos.
 
 ## Plan
-- [ ] Definir U1 a U4: alcance, componentes, criterios de salida → `application-design/unit-of-work.md`
-- [ ] Matriz de dependencias entre unidades y contratos de integración → `application-design/unit-of-work-dependency.md`
-- [ ] Mapa de requisitos (FR/SEC/NFR) a unidades, en lugar de historias (User Stories = SKIP) → `application-design/unit-of-work-story-map.md`
-- [ ] Validar que cada requisito y cada componente C-01..C-15 pertenece a exactamente una unidad "dueña"
+- [x] Definir U1 a U4: alcance, componentes, criterios de salida → `application-design/unit-of-work.md`
+- [x] Matriz de dependencias entre unidades y contratos de integración → `application-design/unit-of-work-dependency.md`
+- [x] Mapa de requisitos (FR/SEC/NFR) a unidades, en lugar de historias (User Stories = SKIP) → `application-design/unit-of-work-story-map.md`
+- [x] Validar que cada requisito y cada componente C-01..C-15 pertenece a exactamente una unidad "dueña"
 
 ## Categorías evaluadas sin pregunta (con justificación)
 
@@ -28,7 +28,7 @@ A) U1 y U2 entregan backend, API v1, admin de Django y pruebas (pytest y smoke p
 B) Cada unidad entrega también sus pantallas dentro del panel actual, y U3 las migra a la consola
 C) Other (please describe after [Answer]: tag below)
 
-[Answer]: 
+[Answer]: A
 
 ## Question 2
 Cada unidad se sube a `main`. ¿Cómo se trata una función a medio camino, por ejemplo canales WhatsApp sin consola?
@@ -37,7 +37,7 @@ A) `main` siempre queda funcional y verde. Lo nuevo es aditivo y está apagado p
 B) Feature flags configurables por entorno para cada módulo nuevo (`FEATURE_CONTRACTS`, `FEATURE_OMNICHANNEL`, …)
 C) Other (please describe after [Answer]: tag below)
 
-[Answer]: 
+[Answer]: A
 
 ## Question 3
 El Inicio de la consola (U3) muestra KPIs, pero el esquema estrella llega en U4. ¿Qué muestra U3?
@@ -46,4 +46,4 @@ A) En U3, el Inicio usa la API de estadísticas actual más los conteos en vivo 
 B) Adelantar U4 antes que U3 (consola al final, ya con datos reales)
 C) Other (please describe after [Answer]: tag below)
 
-[Answer]: 
+[Answer]: A
