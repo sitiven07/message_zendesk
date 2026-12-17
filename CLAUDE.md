@@ -13,10 +13,11 @@ Plataforma de soporte de Wuala (chat en tiempo real, bot con base de conocimient
 ```powershell
 .\scripts\dev.ps1 setup                          # venv + deps con hashes + npm + migrate + demo
 .\scripts\dev.ps1 run                            # :8000 backend · :5173 widget · :5174 panel (ana / wuala1234)
-cd backend; .venv\Scripts\python -m pytest -q    # 335 tests
+cd backend; .venv\Scripts\python -m pytest -q    # 336 tests (Postgres+Redis: TEST_DATABASE_URL y TEST_REDIS_URL)
 cd backend; .venv\Scripts\python -m coverage run -m pytest -q; .venv\Scripts\python ..\scripts\coverage_gate.py   # NFR-M5
 npm test                                         # Vitest, 57 tests (umbral 100 % ramas)
 backend\.venv\Scripts\python scripts\smoke_e2e.py   # E2E real, 13 escenarios
+backend\.venv\Scripts\python scripts\bt_smoke.py     # BT-SMOKE de un stack levantado (compose: 21; dev: --rabbit "")
 sh infra/ci/architecture-gate.sh                 # AGATE, < 1 s
 npm run build; npm run lint; npm run format:check; npm run typecheck
 cd backend; .venv\Scripts\python -m ruff check . ..\scripts; .venv\Scripts\python -m ruff format --check . ..\scripts
@@ -31,6 +32,7 @@ Linux/macOS: `make dev-setup`, `make dev`, `make test`, `make lint`, `make smoke
 - API v1: envelope `{"error":{"code","message","details?"}}` solo bajo `/api/v1/`; paginación por cursor. Tokens `wst_` solo se muestran una vez y se loguean enmascarados.
 - Settings seguros por defecto: `DJANGO_ENV=production` salvo `.env.local`. Nada de `SECRET_KEY` literal, `DEBUG=True` ni `ALLOWED_HOSTS=*`.
 - Sin `default=[]`/`{}` en modelos. Migraciones solo aditivas. Protocolo WS, API REST y textos del bot compatibles.
+- `.env*.example`: nunca `KEY=   # comentario` en variables vacías (Compose toma el comentario como valor; hay test).
 - Dependencias: editar `requirements*.in` y regenerar con `make lock` (uv universal + hashes). Nunca editar los `.txt` a mano.
 
 ## Ritual de cierre de cambio

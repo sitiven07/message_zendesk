@@ -558,3 +558,88 @@ AGATE: ✅ VERDE (0 regla(s) bloqueante(s) con fallas)
 **Context**: AMENDMENT-1 — CONSTRUCTION U1 / Code Generation. Commit + push previo.
 
 ---
+
+## Amendment 1 — U1 Code Generation: aprobada
+**Timestamp**: 2026-12-17T13:39:07Z
+**User Input**: "aprobado"
+**AI Response**: "Generación de código de U1 aprobada. Inicia Build and Test de U1 (con BT-SMOKE)."
+**Context**: AMENDMENT-1 — CONSTRUCTION U1 / Code Generation → Build and Test
+
+---
+
+## Etapa de Construcción y Pruebas — U1 (amendment-1)
+**Timestamp**: 2026-12-17T14:06:20Z
+**Estado de la construcción**: Éxito (docker compose build 6 imágenes; npm run build)
+**Estado de las pruebas**: Pasa
+**Resultados reales**: pytest 336 colectados / 336 passed / 0 errores de colección (SQLite) y 336 passed (Postgres 16 + Redis 7 en Docker); cov-gate 26/26; cobertura 91 %; Vitest 57 passed; smoke_e2e 13/13; pip-audit sin vulnerabilidades conocidas; npm audit --omit=dev 0.
+**Defecto hallado y corregido**: .env.example con comentario en línea en variables vacías (WUALA_OPENAPI_SPEC, SLACK_ALERT_WEBHOOK_URL) → Compose los tomaba como valor; contract.validate fallaba con internal_error en el worker real. Test de regresión añadido.
+**BT-SMOKE (stack de compose, salida literal)**:
+```
+BT-SMOKE contra api=http://localhost:8000 widget=http://localhost:5173 panel=http://localhost:5174
+  ✅ GET /health/ — 200 · «ok»
+  ✅ GET /api/health/ready/ — 200 · «ready»
+  ✅ GET /admin/login/ — 200 · «csrfmiddlewaretoken»
+  ✅ GET /api/docs/ (Swagger) — 200 · «swagger»
+  ✅ GET /api/schema/ (OpenAPI v1) — 200 · «/api/v1/hooks/inbound/»
+  ✅ GET /api/conversations/ sin token → 401 (API legada) — 401 · «"detail"»
+  ✅ GET /api/v1/alerts/ sin token → 401 envelope — 401 · «"not_authenticated"»
+  ✅ POST /api/v1/hooks/inbound/ token inválido → 401 — 401 · «"invalid_token"» · WWW-Authenticate
+  ✅ POST /api/widget/session/ + WS cliente — 201 · «"token"» · WS :widget/ws/chat/ hello (proxy)
+  ✅ GET widget / — 200 · #root · bundle 151 kB · CSP
+  ✅ GET panel / — 200 · #root · bundle 165 kB · CSP
+  ✅ GET widget /api/health/ready/ (proxy) — 200 · «ready»
+  ✅ GET panel /api/health/ready/ (proxy) — 200 · «ready»
+  ✅ GET panel /api/v1/ops/metrics (proxy, JWT) — 200 · «window_minutes»
+  ✅ WS panel /ws/agent/ (proxy, JWT) — hello
+  ✅ GET /api/v1/contracts/ (caché + ETag) — 200 · order.cancel · ETag → 304
+  ✅ GET RabbitMQ UI (anunciada por compose) — 200 · «RabbitMQ»
+  ✅ POST /api/v1/integrations/ + token (supervisor) — integración 3 + token wst_4fkvd4el***
+  ✅ webhook contract.validate por el worker — 202 → worker (cola ingest) → done/valid
+  ✅ webhook conversation.open por el worker — done · caso 6 en cola humana
+  ✅ callback por el worker con defensa SSRF — callback a loopback bloqueado (SSRF) → exhausted + alerta callback.exhausted (cola callbacks)
+
+BT-SMOKE: 21/21 verificaciones OK
+```
+**BT-SMOKE (modo dev dev.ps1 run)**: 20/20 + /static/admin/css/base.css 200.
+**AGATE (salida literal)**:
+```
+✅ DJ-SEC-01 sin exec/eval en settings (2 objetivo(s))
+✅ DJ-SEC-02 SECRET_KEY no literal (2 objetivo(s))
+✅ DJ-SEC-03 DEBUG no forzado a True / hosts sin comodín (2 objetivo(s))
+✅ DJ-SEC-04 REST_FRAMEWORK definido en settings efectivos (1 objetivo(s))
+✅ DJ-SEC-07 sin os.system/subprocess en la capa API (5 objetivo(s))
+✅ DJ-ASYNC-02 sin encolar desde serializers (1 objetivo(s))
+✅ DJ-ASYNC-04 tareas sin except vacío ni gc.collect (5 objetivo(s))
+✅ DJ-ASYNC-05 sin dependencias duplicadas con versiones distintas (2 objetivo(s))
+✅ DJ-MODEL-02 sin default mutable en modelos (6 objetivo(s))
+✅ AIN-RES-02 tareas con reintento declaran límite acotado (4 objetivo(s))
+✅ AIN-RES-01 guarda de idempotencia en módulos de tarea [revisión] (5 objetivo(s))
+✅ AIN-RES-03 estado terminal tras agotar reintentos [revisión] (16 objetivo(s))
+✅ INT-OUT-01 control de tasa por proveedor (4 objetivo(s))
+✅ INT-OUT-02 reintento con backoff acotado (4 objetivo(s))
+✅ INT-OUT-03 timeout explícito en llamadas y clientes (4 objetivo(s))
+✅ AGATE-15 imports entre apps solo por fachada (71 objetivo(s))
+✅ AGATE-16 ingesta sin httpx ni cliente OpenAPI (sin I/O externo en la petición) (2 objetivo(s))
+✅ AGATE-17 toda tarea enrutada a una cola (5 objetivo(s))
+✅ FE-QA-06 100 % ramas en messages/store exigido por Vitest + MSW en api (3 objetivo(s))
+
+AGATE: ✅ VERDE (0 regla(s) bloqueante(s) con fallas)
+```
+**Archivos generados** (bfi-docs/construction/build-and-test/u1-plataforma-integracion/):
+- build-instructions.md
+- unit-test-instructions.md
+- integration-test-instructions.md
+- performance-test-instructions.md
+- security-test-instructions.md
+- e2e-test-instructions.md
+- build-and-test-summary.md
+
+---
+
+## Amendment 1 — U1 Build and Test: puerta presentada
+**Timestamp**: 2026-12-17T14:06:20Z
+**AI Prompt**: "Construcción y Pruebas Completas (U1). ¿Solicitar cambios o aprobar y continuar con U2?"
+**User Response**: "(pendiente)"
+**Context**: AMENDMENT-1 — CONSTRUCTION U1 / Build and Test. Commit + push previo.
+
+---

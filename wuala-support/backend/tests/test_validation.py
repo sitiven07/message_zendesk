@@ -270,3 +270,17 @@ def test_production_requires_field_encryption_key():
     )
     assert proc.returncode != 0
     assert "FIELD_ENCRYPTION_KEY" in proc.stderr
+
+
+def test_env_examples_have_no_inline_comment_on_empty_values():
+    """Docker Compose toma `KEY=   # texto` como valor «# texto» (defecto hallado en BT-SMOKE de U1)."""
+    import re
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[2]
+    bad = []
+    for name in (".env.example", ".env.local.example"):
+        for n, line in enumerate((root / name).read_text(encoding="utf-8").splitlines(), 1):
+            if re.match(r"^[A-Z0-9_]+=\s*#", line):
+                bad.append(f"{name}:{n}: {line}")
+    assert not bad, bad
