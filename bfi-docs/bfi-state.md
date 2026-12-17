@@ -14,7 +14,7 @@
 - **Project**: wuala-support
 - **Project Type**: Brownfield
 - **Start Date**: 2026-12-16T21:16:28Z
-- **Current Stage**: AMENDMENT-1 — CONSTRUCTION U1 Code Generation (plan, aprobación)
+- **Current Stage**: AMENDMENT-1 — CONSTRUCTION U1 Code Generation (generando)
 
 ## Workspace State
 - **Existing Code**: Yes

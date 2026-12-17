@@ -23,6 +23,7 @@ import yaml
 from django.conf import settings
 
 from .resilience import (
+    Bulkhead,
     CircuitBreaker,
     CircuitOpen,
     IntegrationError,
@@ -31,6 +32,7 @@ from .resilience import (
     RateLimiter,
     TransientError,
     for_provider,
+    guarded_call,
     parse_retry_after,
     retry_reads,
 )
@@ -111,15 +113,17 @@ class OpenAPIClient:
         provider: str = "wuala",
         limiter: RateLimiter | None = None,
         breaker: CircuitBreaker | None = None,
+        bulkhead: Bulkhead | None = None,
     ):
         cfg = settings.INTEGRATIONS
         self.operations = parse_spec(spec)
         headers = {"Accept": "application/json"}
         if token:
             headers["Authorization"] = f"Bearer {token}"
-        default_limiter, default_breaker = for_provider(provider)
+        default_limiter, default_breaker, default_bulkhead = for_provider(provider)
         self.limiter = limiter or default_limiter
         self.breaker = breaker or default_breaker
+        self.bulkhead = bulkhead or default_bulkhead
         self.retries = int(cfg.get("READ_RETRIES", 2))
         self.retry_base = float(cfg.get("RETRY_BASE_SECONDS", 0.5))
         self.retry_cap = float(cfg.get("RETRY_MAX_SECONDS", 5))
@@ -172,13 +176,14 @@ class OpenAPIClient:
         return attempt()
 
     def _send(self, operation_id, method, path, query, body, headers) -> dict:
-        self.breaker.before_call()
-        self.limiter.acquire()
-        try:
-            resp = self.http.request(method, path, params=query, json=body if body else None, headers=headers)
-        except httpx.HTTPError as exc:
-            self.breaker.on_failure()
-            raise TransientError(f"{operation_id}: {type(exc).__name__}: {exc}") from exc
+        def request() -> httpx.Response:
+            try:
+                return self.http.request(method, path, params=query, json=body if body else None, headers=headers)
+            except httpx.HTTPError as exc:
+                self.breaker.on_failure()
+                raise TransientError(f"{operation_id}: {type(exc).__name__}: {exc}") from exc
+
+        resp = guarded_call(self.breaker, self.limiter, self.bulkhead, request)
         status = resp.status_code
         if status == 429 or status >= 500:
             self.breaker.on_failure()

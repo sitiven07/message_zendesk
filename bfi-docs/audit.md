@@ -495,3 +495,19 @@ Necesito que me desarrrolles proceso de endpoints y una documentacion para poder
 **Context**: AMENDMENT-1 — CONSTRUCTION U1 / Code Generation Parte 1. Commit + push previo.
 
 ---
+
+## Amendment 1 — U1 Code Generation: plan aprobado
+**Timestamp**: 2026-12-17T02:38:50Z
+**User Input**: "Apruebo"
+**AI Response**: "Plan de 30 pasos aprobado. Inicia Code Generation Parte 2 (generación)."
+**Context**: AMENDMENT-1 — CONSTRUCTION U1 / Code Generation
+
+---
+
+## Amendment 1 — U1 Code Generation: Docker disponible
+**Timestamp**: 2026-12-17T02:46:50Z
+**User Input**: "docker ya esta instalado"
+**AI Response**: "Verificado Docker 29.10.2 (Desktop) y Compose v5.8.1. Clasificación MANT-01: no es defecto; amplía la validación (no cambia código ni decisiones de diseño). Se añade al Paso 30 y a Build and Test: pytest contra Postgres 16 + Redis 7 en contenedores y docker compose build, complementando SQLite. Reduce los CONSEQ de A1-D10 (bloqueos/planes Postgres) y NFR-D1 (límites compartidos en Redis). Progreso: pasos 1-7 completos (98+34 tests en verde)."
+**Context**: AMENDMENT-1 — CONSTRUCTION U1 / Code Generation (en curso)
+
+---

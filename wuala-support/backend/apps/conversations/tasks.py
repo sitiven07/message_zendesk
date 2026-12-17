@@ -91,4 +91,22 @@ def escalate_stuck_conversations():
         escalated += escalate_stuck(
             conv_id, None, state, "Tiempo de espera agotado procesando el caso", updated_before=limit
         )
+    _report_stuck(escalated)
     return escalated
+
+
+def _report_stuck(escalated: int) -> None:
+    """BR-AL-01: alerta `conversations.stuck` (auto-resolvable) según el resultado del barrido."""
+    from apps.alerts import services as alerts
+
+    if escalated:
+        alerts.raise_alert(
+            "conversations.stuck",
+            severity="warning",
+            source="sweep",
+            message=f"{escalated} caso(s) superaron el tiempo de espera y se escalaron a humano.",
+            data={"escalated": escalated},
+            auto_resolvable=True,
+        )
+    else:
+        alerts.resolve_condition("conversations.stuck", "sweep")

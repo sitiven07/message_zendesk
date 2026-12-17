@@ -1,6 +1,7 @@
 from django.conf import settings
 from django.contrib import admin
 from django.urls import include, path
+from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
 from .health import health, ready
 
@@ -18,6 +19,10 @@ urlpatterns = [
     path("api/auth/", include("apps.accounts.urls")),
     path("api/", include("apps.conversations.urls")),
     path("api/knowledge/", include("apps.knowledge.urls")),
+    # API v1 (amendment-1) + documentación OpenAPI (en producción solo staff, NFR-S27).
+    path("api/v1/", include("config.urls_v1")),
+    path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
+    path("api/docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="api-docs"),
 ]
 
 if settings.DEBUG:

@@ -17,42 +17,42 @@
 ## Pasos
 
 ### A. Dependencias y configuración
-- [ ] **Paso 1**: `backend/requirements.in`: añadir `jsonschema>=4.23,<5`, `drf-spectacular>=0.28,<0.31` y `cryptography>=44,<52`. Regenerar `requirements.txt` y `requirements-dev.txt` con uv universal y hashes (el mismo comando del Makefile), e instalar en `.venv` con `--require-hashes`.
-- [ ] **Paso 2**: `config/settings.py`:
+- [x] **Paso 1**: `backend/requirements.in`: añadir `jsonschema>=4.23,<5`, `drf-spectacular>=0.28,<0.31` y `cryptography>=44,<52`. Regenerar `requirements.txt` y `requirements-dev.txt` con uv universal y hashes (el mismo comando del Makefile), e instalar en `.venv` con `--require-hashes`.
+- [x] **Paso 2**: `config/settings.py`:
   - Añadir las apps `drf_spectacular`, `apps.contracts` y `apps.alerts`.
   - Bloque `INTEGRATION_PLATFORM` con todas las variables de `tech-stack-decisions.md`.
   - `FIELD_ENCRYPTION_KEY`: obligatoria fuera de local; en local se deriva de `SECRET_KEY`.
   - `SPECTACULAR_SETTINGS`.
   - `CELERY_TASK_ROUTES` con las colas `ingest` y `callbacks`, y el beat (`requeue_stale_inbound` 60 s, `purge_integration_data` diario).
   - `.env.example` y `.env.local.example` con las variables nuevas (local: `CALLBACK_ALLOW_HOSTS=127.0.0.1,localhost`).
-- [ ] **Paso 3**: utilidades transversales nuevas:
+- [x] **Paso 3**: utilidades transversales nuevas:
   - `config/fields.py` (`EncryptedCharField` con MultiFernet).
   - `config/cache.py` (`cached`, `invalidate`, `etag_for`).
   - `config/metrics.py` (`incr`, `observe_latency`, `snapshot`).
   - `config/api_errors.py` (envelope v1 y excepciones con `code`).
   - `config/logging.py`: ampliar la máscara (`wst_*`, `sha256=`, `signing_secret`).
-- [ ] **Paso 4**: `accounts/permissions.py` (`IsSupervisor`, extraído de la permisión existente). `knowledge/views.py` lo reusa sin cambiar su comportamiento.
+- [x] **Paso 4**: `accounts/permissions.py` (`IsSupervisor`, extraído de la permisión existente). `knowledge/views.py` lo reusa sin cambiar su comportamiento.
 
 ### B. Resiliencia (C-02, C-03)
-- [ ] **Paso 5**: `integrations/resilience.py`:
+- [x] **Paso 5**: `integrations/resilience.py`:
   - Añadir `full_jitter`, `Bulkhead` (P-RES-01), los hooks `on_breaker_open`/`on_breaker_close` (se disparan en las transiciones del `CircuitBreaker`) y `for_provider()` → tripleta.
   - `retry_reads` y `backoff_delay` pasan a usar full jitter, con la misma firma.
   - `openapi.py` y `knowledge/ai.py` aplican el bulkhead en el orden breaker → rate → bulkhead → HTTP.
-- [ ] **Paso 6**: `conversations/dispatch.py`:
+- [x] **Paso 6**: `conversations/dispatch.py`:
   - `on_broker_down(hook)` y `on_broker_up(hook)`, invocados por `safe_delay`. El de "up" solo se llama si antes hubo una caída: bandera en memoria, O(1).
   - Parámetro `queue=` opcional.
   - `run_resilient` gana `countdown=` opcional con full jitter.
-- [ ] **Paso 7**: tests `tests/test_resilience_u1.py`: bulkhead (cupos, caducidad, liberación propia, falla rápida), hooks del breaker y del broker, y PBT de `full_jitter`. Los tests existentes de resiliencia siguen en verde.
+- [x] **Paso 7**: tests `tests/test_resilience_u1.py`: bulkhead (cupos, caducidad, liberación propia, falla rápida), hooks del breaker y del broker, y PBT de `full_jitter`. Los tests existentes de resiliencia siguen en verde.
 
 ### C. Alertas (C-06)
-- [ ] **Paso 8**: app `apps/alerts`:
+- [x] **Paso 8**: app `apps/alerts`:
   - `models.Alert` y su migración `0001`.
   - `services.raise_alert/ack/resolve/resolve_condition` (BR-AL-01..06).
   - `notify.broadcast` (WS `alert`) y la tarea `send_slack` (cola `callbacks`, bulkhead y breaker `slack`).
   - `apps.py` con `ready()`, que suscribe los hooks de breaker y broker.
   - El barrido `escalate_stuck_conversations` dispara y resuelve `conversations.stuck`.
-- [ ] **Paso 9**: `alerts/api_v1.py`: `GET /api/v1/alerts/` (cursor, filtro por estado y severidad) y `POST .../{id}/ack` y `.../{id}/resolve`, más el admin.
-- [ ] **Paso 10**: tests `tests/test_alerts.py`: deduplicación (PBT: N repeticiones → 1 con `count = N`), ventana de Slack, Slack apagado sin URL, auto-resolución, evento WS recibido por el consumer de agente, API con permisos y número de consultas.
+- [x] **Paso 9**: `alerts/api_v1.py`: `GET /api/v1/alerts/` (cursor, filtro por estado y severidad) y `POST .../{id}/ack` y `.../{id}/resolve`, más el admin.
+- [x] **Paso 10**: tests `tests/test_alerts.py`: deduplicación (PBT: N repeticiones → 1 con `count = N`), ventana de Slack, Slack apagado sin URL, auto-resolución, evento WS recibido por el consumer de agente, API con permisos y número de consultas.
 
 ### D. Integraciones: tokens, firma, ingesta y callbacks (C-04)
 - [ ] **Paso 11**: `integrations/models.py`: `Integration` (`signing_secret` cifrado), `IntegrationToken` e `InboundRequest`, con la migración `0003` (aditiva, con índices y constraints). Admin sin mostrar hashes ni secretos.
@@ -124,6 +124,7 @@
 - [ ] **Paso 28**: README (sección "Plataforma de integración": tokens, webhook, firma con ejemplos en curl y Python, contratos y alertas) y `CLAUDE.md` (CTX-02: apps nuevas, comandos y número de tests).
 - [ ] **Paso 29**: `bfi-docs/construction/u1-plataforma-integracion/code/code-summary.md`, con archivos creados y modificados, tests, cumplimiento por regla (resumen compliant/non-compliant/N/A) y desviaciones.
 - [ ] **Paso 30**: verificación local completa: pytest, cobertura por archivo, ruff y ruff format, `manage.py check` y `check --deploy` (con env de producción simulado), `makemigrations --check`, AGATE, Vitest y build (sin regresión) y smoke completo.
+  - **Añadido (2026-12-17, Docker disponible)**: pytest también contra **Postgres 16 + Redis 7 reales** en contenedores (`TEST_DATABASE_URL`, `REDIS_URL`) y `docker compose build`. Complementa SQLite (no lo reemplaza) y reduce el CONSEQ de A1-D10 y NFR-D1.
 
 ## Trazabilidad
 | Requisito | Pasos |

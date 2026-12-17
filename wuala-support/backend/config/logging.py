@@ -25,6 +25,10 @@ SECRET_PAIR = re.compile(
     re.I,
 )
 BEARER = re.compile(r"(Bearer\s+)[A-Za-z0-9._\-]+", re.I)
+# Tokens de integración (amendment-1): solo queda visible el prefijo público.
+INTEGRATION_TOKEN = re.compile(r"\b(wst_[a-z2-7]{8})_[A-Za-z0-9_\-]+")
+# Firmas HMAC (X-WS-Signature / X-Hub-Signature-256).
+SIGNATURE = re.compile(r"(sha256=)[0-9a-fA-F]{8,}")
 EMAIL = re.compile(r"([A-Za-z0-9._%+-])[A-Za-z0-9._%+-]*@([A-Za-z0-9.-]+\.[A-Za-z]{2,})")
 PHONE = re.compile(r"(?<!\d)(\+?\d[\d\s-]{6,}\d)(?!\d)")
 
@@ -46,6 +50,8 @@ def reset_request_id(token: contextvars.Token) -> None:
 
 
 def redact(text: str) -> str:
+    text = INTEGRATION_TOKEN.sub(r"\1***", text)
+    text = SIGNATURE.sub(r"\1***", text)
     text = BEARER.sub(r"\1***", text)
     text = SECRET_PAIR.sub(lambda m: f"{m['k']}{m['q']}***", text)
     text = EMAIL.sub(r"\1***@\2", text)

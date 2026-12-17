@@ -21,3 +21,13 @@ INTEGRATIONS = {**INTEGRATIONS, "MODE": "mock", "RETRY_BASE_SECONDS": 0.0, "RETR
 AI = {**AI, "PROVIDER": "kb"}  # noqa: F405
 ADMIN_REQUIRE_MFA = False
 PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]  # solo tests (velocidad)
+# Plataforma de integración: sin esperas entre reintentos en los tests.
+INTEGRATION_PLATFORM = {  # noqa: F405
+    **INTEGRATION_PLATFORM,  # noqa: F405
+    "PROCESS_RETRY_BASE_S": 0.0,
+    "PROCESS_RETRY_CAP_S": 0.0,
+    "CALLBACK_RETRY_BASE_S": 0.0,
+    "CALLBACK_RETRY_CAP_S": 0.0,
+    "CALLBACK_ALLOW_HOSTS": [],
+    "SLACK_ALERT_WEBHOOK_URL": "",
+}

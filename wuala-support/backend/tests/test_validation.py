@@ -207,6 +207,10 @@ def test_demo_seed_blocked_in_production(db, settings):
         call_command("seed_support", "--demo", verbosity=0)
 
 
+# Clave Fernet de prueba (base64 de 32 bytes fijos); nunca se usa fuera de los tests.
+TEST_FERNET_KEY = "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="
+
+
 def test_production_settings_pass_deploy_check():
     env = {
         **os.environ,
@@ -218,6 +222,7 @@ def test_production_settings_pass_deploy_check():
         "CORS_ALLOWED_ORIGINS": "https://soporte.example.com",
         "CSRF_TRUSTED_ORIGINS": "https://soporte.example.com",
         "DATABASE_URL": "sqlite:///:memory:",
+        "FIELD_ENCRYPTION_KEY": TEST_FERNET_KEY,
     }
     proc = subprocess.run(  # noqa: S603 - comando fijo, sin entrada externa
         [sys.executable, "manage.py", "check", "--deploy", "--fail-level", "WARNING"],
@@ -247,3 +252,21 @@ def test_production_rejects_weak_secret():
 def test_conversation_model_untouched_by_validation(seeded):
     # sanidad: abrir conversación sigue funcionando con el perfil de pruebas
     assert services.open_conversation(name="Z").status == Conversation.Status.BOT
+
+
+def test_production_requires_field_encryption_key():
+    """NFR-S16: sin FIELD_ENCRYPTION_KEY fuera de local, la aplicación no arranca."""
+    env = {
+        **os.environ,
+        "DJANGO_SETTINGS_MODULE": "config.settings",
+        "DJANGO_ENV": "production",
+        "DJANGO_SECRET_KEY": "k" * 30 + "-prod-secret-" + "z" * 30,
+        "DJANGO_ALLOWED_HOSTS": "soporte.example.com",
+        "DATABASE_URL": "sqlite:///:memory:",
+    }
+    env.pop("FIELD_ENCRYPTION_KEY", None)
+    proc = subprocess.run(  # noqa: S603 - comando fijo, sin entrada externa
+        [sys.executable, "manage.py", "check"], cwd=BACKEND, env=env, capture_output=True, text=True, timeout=120
+    )
+    assert proc.returncode != 0
+    assert "FIELD_ENCRYPTION_KEY" in proc.stderr

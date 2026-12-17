@@ -23,6 +23,8 @@ from apps.integrations.resilience import (
     IntegrationError,
     RateLimiter,
     TransientError,
+    bulkhead_for,
+    guarded_call,
     parse_retry_after,
     retry_reads,
 )
@@ -89,17 +91,19 @@ def _anthropic(article: Article, topic: Topic, customer_text: str, cfg: dict) ->
     """
     breaker = _breaker()
     limiter = RateLimiter("anthropic", cfg.get("RATE", "5/s"))
+    bulkhead = bulkhead_for("anthropic")
     icfg = settings.INTEGRATIONS
 
-    def attempt() -> str:
-        breaker.before_call()
-        limiter.acquire()
+    def request() -> httpx.Response:
         try:
             with httpx.Client(timeout=httpx.Timeout(cfg["TIMEOUT"])) as http:
-                resp = _anthropic_request(http, article, topic, customer_text, cfg)
+                return _anthropic_request(http, article, topic, customer_text, cfg)
         except httpx.HTTPError as exc:
             breaker.on_failure()
             raise TransientError(f"anthropic: {type(exc).__name__}") from exc
+
+    def attempt() -> str:
+        resp = guarded_call(breaker, limiter, bulkhead, request)
         if resp.status_code == 429 or resp.status_code >= 500:
             breaker.on_failure()
             raise TransientError(

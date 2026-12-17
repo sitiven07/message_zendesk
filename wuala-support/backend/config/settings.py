@@ -62,10 +62,13 @@ INSTALLED_APPS = [
     "corsheaders",
     "rest_framework",
     "channels",
+    "drf_spectacular",
     "apps.accounts",
     "apps.knowledge",
     "apps.conversations",
     "apps.integrations",
+    "apps.alerts",
+    "apps.contracts",
 ]
 
 MIDDLEWARE = [
@@ -171,6 +174,7 @@ REST_FRAMEWORK = {
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.LimitOffsetPagination",
     "PAGE_SIZE": 50,
     "EXCEPTION_HANDLER": "config.exceptions.exception_handler",
+    "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     "DEFAULT_THROTTLE_RATES": {
         "login_ip": env("LOGIN_RATE_IP", "5/min"),
         "login_user": env("LOGIN_RATE_USER", "10/hour"),
@@ -213,6 +217,13 @@ CELERY_BROKER_CONNECTION_TIMEOUT = float(env("CELERY_BROKER_CONNECTION_TIMEOUT",
 CELERY_BROKER_TRANSPORT_OPTIONS = {"max_retries": 1}
 CELERY_TASK_DEFAULT_QUEUE = "default"
 CELERY_TASK_ROUTES = {
+    # amendment-1: colas aisladas (AD-09). Nombres exactos: tienen prioridad sobre los comodines.
+    "apps.integrations.tasks.process_inbound": {"queue": "ingest"},
+    "apps.integrations.tasks.requeue_stale_inbound": {"queue": "ingest"},
+    "apps.integrations.tasks.purge_integration_data": {"queue": "ingest"},
+    "apps.integrations.tasks.deliver_callback": {"queue": "callbacks"},
+    "apps.alerts.tasks.*": {"queue": "callbacks"},
+    "apps.contracts.tasks.*": {"queue": "ingest"},
     "apps.knowledge.tasks.*": {"queue": "ai"},
     "apps.integrations.tasks.*": {"queue": "integrations"},
     "apps.conversations.tasks.*": {"queue": "default"},
@@ -233,6 +244,14 @@ CELERY_BEAT_SCHEDULE = {
     "escalate-stuck-conversations": {
         "task": "apps.conversations.tasks.escalate_stuck_conversations",
         "schedule": float(env("STUCK_SWEEP_SECONDS", "30")),
+    },
+    "requeue-stale-inbound": {
+        "task": "apps.integrations.tasks.requeue_stale_inbound",
+        "schedule": 60.0,
+    },
+    "purge-integration-data": {
+        "task": "apps.integrations.tasks.purge_integration_data",
+        "schedule": 86400.0,
     },
 }
 
@@ -286,6 +305,70 @@ INTEGRATIONS = {
     "CB_COOLDOWN_SECONDS": float(env("INTEGRATIONS_CB_COOLDOWN_SECONDS", "30")),
 }
 
+# --- Plataforma de integración (amendment-1, U1) --------------------------------
+# Clave de cifrado de secretos de firma (Fernet, base64 de 32 bytes). Lista separada
+# por comas para rotar (la primera cifra; todas descifran). Obligatoria fuera de local.
+FIELD_ENCRYPTION_KEYS = env_list("FIELD_ENCRYPTION_KEY")
+if not FIELD_ENCRYPTION_KEYS and not IS_LOCAL:
+    raise ImproperlyConfigured(
+        "FIELD_ENCRYPTION_KEY es obligatoria fuera de DJANGO_ENV=local "
+        '(python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())")'
+    )
+
+INTEGRATION_PLATFORM = {
+    "INGEST_MAX_PENDING": int(env("INGEST_MAX_PENDING", "1000")),
+    "INGEST_RATE": env("INGEST_RATE", "120/m"),
+    "INGEST_MAX_BYTES": int(env("INGEST_MAX_BYTES", str(64 * 1024))),
+    "SIGNATURE_WINDOW_S": int(env("SIGNATURE_WINDOW_S", "300")),
+    "NONCE_TTL_S": int(env("NONCE_TTL_S", "600")),
+    "TOKEN_DEFAULT_DAYS": int(env("TOKEN_DEFAULT_DAYS", "90")),
+    "TOKEN_MAX_DAYS": int(env("TOKEN_MAX_DAYS", "365")),
+    "TOKEN_GRACE_HOURS": int(env("TOKEN_GRACE_HOURS", "24")),
+    "RETENTION_DAYS": int(env("RETENTION_DAYS", "30")),
+    "ALERT_RETENTION_DAYS": int(env("ALERT_RETENTION_DAYS", "90")),
+    "CONTRACT_BUDGET_S": float(env("CONTRACT_BUDGET_S", "5")),
+    "PROCESS_RETRIES": int(env("INGEST_PROCESS_RETRIES", "3")),
+    "PROCESS_RETRY_BASE_S": float(env("INGEST_PROCESS_RETRY_BASE_S", "1")),
+    "PROCESS_RETRY_CAP_S": float(env("INGEST_PROCESS_RETRY_CAP_S", "30")),
+    "CALLBACK_RETRIES": int(env("CALLBACK_RETRIES", "5")),
+    "CALLBACK_RETRY_BASE_S": float(env("CALLBACK_RETRY_BASE_S", "2")),
+    "CALLBACK_RETRY_CAP_S": float(env("CALLBACK_RETRY_CAP_S", "60")),
+    "CALLBACK_TIMEOUT_S": float(env("CALLBACK_TIMEOUT_S", "5")),
+    "CALLBACK_MAX_RESPONSE_BYTES": 64 * 1024,
+    # Solo se respeta con DJANGO_ENV=local (p. ej. 127.0.0.1 para el smoke E2E).
+    "CALLBACK_ALLOW_HOSTS": env_list("CALLBACK_ALLOW_HOSTS") if IS_LOCAL else [],
+    "CALLBACK_REQUIRE_HTTPS": not IS_LOCAL,
+    "BULKHEAD": {
+        "wuala": int(env("BULKHEAD_WUALA", "10")),
+        "meta": int(env("BULKHEAD_META", "10")),
+        "slack": int(env("BULKHEAD_SLACK", "2")),
+        "anthropic": int(env("BULKHEAD_ANTHROPIC", "5")),
+        "callbacks": int(env("BULKHEAD_CALLBACKS", "20")),
+        "callbacks_per_integration": int(env("BULKHEAD_CALLBACKS_PER_INTEGRATION", "4")),
+    },
+    "BULKHEAD_TTL_S": int(env("BULKHEAD_TTL_S", "60")),
+    "RATES": {
+        "slack": env("RATE_SLACK", "1/s"),
+        "meta": env("RATE_META", "20/s"),
+    },
+    "SLACK_ALERT_WEBHOOK_URL": env("SLACK_ALERT_WEBHOOK_URL", ""),
+    "ALERT_SILENCE_S": int(env("ALERT_SILENCE_S", "300")),
+}
+
+SPECTACULAR_SETTINGS = {
+    "TITLE": "Wuala Support API",
+    "DESCRIPTION": "API v1: integraciones (tokens, webhook), contratos de validación con Wuala y alertas.",
+    "VERSION": "1.0.0",
+    "SCHEMA_PATH_PREFIX": r"/api/v1",
+    "SERVE_INCLUDE_SCHEMA": False,
+    # En producción la documentación solo es visible para staff (NFR-S27).
+    "SERVE_PERMISSIONS": ["rest_framework.permissions.AllowAny"]
+    if IS_LOCAL
+    else ["rest_framework.permissions.IsAdminUser"],
+    "COMPONENT_SPLIT_REQUEST": True,
+    "PREPROCESSING_HOOKS": ["config.openapi.only_v1"],
+}
+
 LOG_FORMAT = env("LOG_FORMAT", "json")  # "json" | "plain"
 LOGGING = {
     "version": 1,
@@ -309,5 +392,7 @@ LOGGING = {
     "loggers": {
         # Eventos de seguridad (login fallido, 401/403/429, WS rechazado): base de alertas.
         "security": {"handlers": ["console"], "level": "INFO", "propagate": False},
+        # Auditoría de gestión: tokens, integraciones, contratos, alertas (SEC-A1-07).
+        "audit": {"handlers": ["console"], "level": "INFO", "propagate": False},
     },
 }

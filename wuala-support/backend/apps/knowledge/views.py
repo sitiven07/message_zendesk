@@ -1,21 +1,9 @@
 from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers, viewsets
-from rest_framework.permissions import SAFE_METHODS, BasePermission
+
+from apps.accounts.permissions import SupervisorWrite
 
 from .models import Article, Category, CorrectionRule, Topic
-
-
-class SupervisorWrite(BasePermission):
-    """Agentes leen; supervisores (o staff) editan la base de conocimiento."""
-
-    def has_permission(self, request, view):
-        user = request.user
-        if not (user and user.is_authenticated):
-            return False
-        if request.method in SAFE_METHODS:
-            return True
-        agent = getattr(user, "agent", None)
-        return user.is_staff or bool(agent and agent.is_supervisor)
 
 
 class FullCleanMixin:

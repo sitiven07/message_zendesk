@@ -6,6 +6,8 @@ from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import exception_handler as drf_exception_handler
 
+from .api_errors import V1_PREFIX, envelope, to_v1
+
 log = logging.getLogger("apps")
 security = logging.getLogger("security")
 
@@ -17,7 +19,10 @@ def exception_handler(exc, context):
     if response is None:
         # Error no controlado: se registra completo y se responde genérico (fail closed).
         log.exception("Error no controlado en %s", path)
-        return Response({"detail": "Error interno"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        body = (
+            envelope("internal_error", "Error interno") if path.startswith(V1_PREFIX) else {"detail": "Error interno"}
+        )
+        return Response(body, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
     if response.status_code in (401, 403, 429):
         user = getattr(request, "user", None)
         security.warning(
@@ -30,4 +35,6 @@ def exception_handler(exc, context):
                 "ip": request.META.get("REMOTE_ADDR") if request else None,
             },
         )
+    if path.startswith(V1_PREFIX):
+        to_v1(exc, response)
     return response
