@@ -723,3 +723,19 @@ AGATE: ✅ VERDE (0 regla(s) bloqueante(s) con fallas)
 **Context**: AMENDMENT-1 — CONSTRUCTION U2 / Code Generation → Build and Test
 
 ---
+
+## Amendment 1 — U2: vista previa local del frontend
+**Timestamp**: 2026-12-17T16:50:00Z
+**User Input**: "listo ya creo que puedes ir dandodeme un front a ver que tal se esta viendo"
+**AI Response**: "Entorno local levantado (backend :8000, widget :5173, panel :5174) con migraciones de U2 aplicadas a la base local, WIDGET_DEV_SERVER=1 y CHANNELS_MOCK_TRANSPORT=1 solo en el entorno del proceso (sin tocar .env.local). Widget demo wk_vgtjhp26lqridpna publicado para http://localhost:8088, con página anfitriona de prueba en el scratchpad (fuera del repositorio). Build and Test de U2 sigue pendiente."
+**Context**: AMENDMENT-1 — CONSTRUCTION U2 / vista previa antes de Build and Test
+
+---
+
+## Amendment 1 — U2: solicitud de subida
+**Timestamp**: 2026-12-17T17:00:00Z
+**User Input**: "subeme a github el proyecto y cuando terminen los agentes tambien"
+**AI Response**: "Push a origin/main del estado actual (bitácora). No hay subagentes en ejecución; se mantiene la regla de commit + push al terminar cada trabajo y antes de cada puerta."
+**Context**: AMENDMENT-1 — CONSTRUCTION U2 / antes de Build and Test
+
+---
