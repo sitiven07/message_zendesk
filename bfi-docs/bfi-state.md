@@ -14,7 +14,7 @@
 - **Project**: wuala-support
 - **Project Type**: Brownfield
 - **Start Date**: 2026-12-16T21:16:28Z
-- **Current Stage**: AMENDMENT-1 — Workflow Planning (puerta de aprobación)
+- **Current Stage**: AMENDMENT-1 — Application Design (preguntas pendientes)
 
 ## Workspace State
 - **Existing Code**: Yes
