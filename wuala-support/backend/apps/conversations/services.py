@@ -118,13 +118,23 @@ def bot_typing(conv: Conversation, is_typing: bool = True):
 
 # ---------------------------------------------------------------- cliente
 @transaction.atomic
-def open_conversation(*, name: str, email: str = "", phone: str = "", external_id: str = "") -> Conversation:
+def open_conversation(
+    *,
+    name: str,
+    email: str = "",
+    phone: str = "",
+    external_id: str = "",
+    context: dict | None = None,
+    start_bot: bool = True,
+) -> Conversation:
+    """`context` y `start_bot` son aditivos (U1): un caso abierto por integración no pasa por el bot."""
     from apps.knowledge import engine
 
     customer = Customer.objects.create(name=name, email=email or "", phone=phone or "", external_id=external_id or "")
-    conv = Conversation.objects.create(customer=customer, last_message_at=timezone.now())
+    conv = Conversation.objects.create(customer=customer, last_message_at=timezone.now(), context=dict(context or {}))
     log_event(conv, "conversation.opened")
-    engine.start(conv)
+    if start_bot:
+        engine.start(conv)
     publish_conversation(conv)
     return conv
 

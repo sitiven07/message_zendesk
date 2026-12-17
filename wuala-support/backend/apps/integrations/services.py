@@ -63,3 +63,19 @@ def _back_to_proposed(correction_id: int) -> None:
         services.post_internal_note(
             conv, f"⚠️ No se pudo encolar la corrección «{c.rule_name}» (servicio no disponible). Apruébala de nuevo."
         )
+
+
+# ------------------------------------------------------------ amendment-1 (U1): fachada
+# Otras apps (contratos) usan la bandeja de entrada solo por aquí (AGATE-15).
+from .handlers import Pending, PermanentError, open_integration_case, register  # noqa: E402
+from .inbox import finish as finish_inbound  # noqa: E402
+
+__all__ = [
+    "Pending",
+    "PermanentError",
+    "approve",
+    "finish_inbound",
+    "open_integration_case",
+    "register",
+    "reject",
+]

@@ -268,3 +268,163 @@ def execute_correction(self, correction_id: int):
             note = f"❌ Falló la corrección «{c.rule_name}»: {error}"
         services.post_internal_note(conv, note)
     return status
+
+
+# ============================================================ amendment-1: webhook (U1)
+# Cola `ingest` (process/requeue/purge) y `callbacks` (deliver_callback): AD-09.
+
+
+def _platform(key: str):
+    from django.conf import settings
+
+    return settings.INTEGRATION_PLATFORM[key]
+
+
+def _process(request_id: int) -> str:
+    """Un intento. Los transitorios se propagan (run_resilient reintenta); el resto cierra el pedido."""
+    from . import handlers, inbox
+    from .models import InboundRequest
+    from .resilience import CircuitOpen, TransientError
+
+    req = inbox.claim(request_id)
+    if req is None:
+        return "skipped"
+    spec = handlers.get(req.type)
+    failed = InboundRequest.Status.FAILED
+    if spec is None:
+        inbox.finish(req.id, status=failed, error_code="unknown_type", error=f"type sin handler: {req.type}")
+        return "failed"
+    try:
+        outcome = spec.fn(req)
+    except (TransientError, CircuitOpen):
+        raise
+    except handlers.PermanentError as exc:
+        inbox.finish(req.id, status=failed, error_code=exc.code, error=exc.message)
+        return "failed"
+    except Exception as exc:  # error no previsto: se cierra (no se reintenta un bug) y queda en el log
+        log.exception("process_inbound %s: error inesperado", req.public_id)
+        inbox.finish(req.id, status=failed, error_code="internal_error", error=type(exc).__name__)
+        return "failed"
+    if isinstance(outcome, handlers.Pending):
+        inbox.defer(req.id, outcome.result)
+        return "pending_approval"
+    inbox.finish(req.id, status=InboundRequest.Status.DONE, result=outcome)
+    return "done"
+
+
+def _process_exhausted(request_id: int) -> None:
+    from apps.alerts import services as alerts
+
+    from . import inbox
+    from .models import InboundRequest
+
+    req = inbox.finish(
+        request_id,
+        status=InboundRequest.Status.FAILED,
+        error_code="upstream_unavailable",
+        error="Reintentos agotados ante fallas transitorias",
+    )
+    if req is not None:
+        alerts.raise_alert(
+            "inbound.upstream_unavailable",
+            severity="warning",
+            source=f"integration:{req.integration_id}",
+            message=f"Pedido {req.type} falló tras reintentos (upstream no disponible).",
+            data={"request_id": str(req.public_id), "type": req.type},
+        )
+
+
+@shared_task(bind=True)
+def process_inbound(self, request_id: int):
+    from .resilience import CircuitOpen, TransientError
+
+    return run_resilient(
+        self,
+        lambda: _process(request_id),
+        on_exhausted=lambda: _process_exhausted(request_id),
+        label=f"process_inbound req={request_id}",
+        retries=int(_platform("PROCESS_RETRIES")),
+        base=float(_platform("PROCESS_RETRY_BASE_S")),
+        cap=float(_platform("PROCESS_RETRY_CAP_S")),
+        retry_on=(TransientError, CircuitOpen),
+    )
+
+
+def _callback_done(request_id: int, status: str, *, reason: str = "") -> None:
+    from apps.alerts import services as alerts
+
+    from .models import InboundRequest
+
+    InboundRequest.objects.filter(pk=request_id).update(callback_status=status)
+    if status == InboundRequest.CallbackStatus.EXHAUSTED:
+        req = InboundRequest.objects.only("integration_id", "public_id").get(pk=request_id)
+        alerts.raise_alert(
+            "callback.exhausted",
+            severity="warning",
+            source=f"integration:{req.integration_id}",
+            message="No se pudo entregar el callback; el resultado sigue disponible por GET.",
+            data={"request_id": str(req.public_id), "reason": reason[:200]},
+        )
+
+
+def _deliver(request_id: int) -> str:
+    from django.db.models import F
+
+    from . import callbacks
+    from .models import InboundRequest
+
+    req = InboundRequest.objects.select_related("integration").filter(pk=request_id).first()
+    if req is None or req.callback_status != InboundRequest.CallbackStatus.PENDING:
+        return "skipped"
+    InboundRequest.objects.filter(pk=request_id).update(callback_attempts=F("callback_attempts") + 1)
+    try:
+        callbacks.post_signed(req)
+    except (callbacks.UnsafeURL, callbacks.CallbackRejected) as exc:
+        log.warning("callback %s rechazado: %s", req.public_id, exc)
+        _callback_done(request_id, InboundRequest.CallbackStatus.EXHAUSTED, reason=str(exc))
+        return "exhausted"
+    _callback_done(request_id, InboundRequest.CallbackStatus.DELIVERED)
+    return "delivered"
+
+
+@shared_task(bind=True)
+def deliver_callback(self, request_id: int):
+    from .models import InboundRequest
+    from .resilience import TransientError
+
+    return run_resilient(
+        self,
+        lambda: _deliver(request_id),
+        on_exhausted=lambda: _callback_done(
+            request_id, InboundRequest.CallbackStatus.EXHAUSTED, reason="reintentos agotados"
+        ),
+        label=f"deliver_callback req={request_id}",
+        retries=int(_platform("CALLBACK_RETRIES")),
+        base=float(_platform("CALLBACK_RETRY_BASE_S")),
+        cap=float(_platform("CALLBACK_RETRY_CAP_S")),
+        retry_on=(TransientError,),
+    )
+
+
+@shared_task
+def requeue_stale_inbound() -> int:
+    """BR-WH-11: reencola los `accepted` viejos (broker caído al aceptar)."""
+    from . import inbox, ingest
+
+    ids = inbox.stale_accepted()
+    sent = sum(1 for request_id in ids if ingest.enqueue(request_id))
+    if ids:
+        log.info("requeue_stale_inbound: %s reencolados de %s", sent, len(ids))
+    return sent
+
+
+@shared_task
+def purge_integration_data() -> dict:
+    """BR-RT-01/02: retención de pedidos (30 días) y de alertas resueltas (90 días)."""
+    from apps.alerts import services as alerts
+
+    from . import inbox
+
+    purged = inbox.purge()
+    alerts_deleted = alerts.purge_resolved(days=int(_platform("ALERT_RETENTION_DAYS")))
+    return {"inbound": purged, "alerts": alerts_deleted}
