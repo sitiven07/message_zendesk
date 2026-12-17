@@ -1,0 +1,50 @@
+[project]
+name = "wuala-support-backend"
+version = "0.2.0"
+requires-python = ">=3.12"
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+extend-exclude = ["**/migrations/*"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "DJ", "S", "C4", "SIM"]
+ignore = [
+  "S101",   # assert en tests
+  "S105",   # falsos positivos de "token"/"password" en nombres de constantes
+  "S106",
+  "B904",
+  "SIM105",
+  "DJ001",  # null=True en CharField existente (client_msg_id): cambiarlo exige migración no aditiva
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S", "B"]
+"apps/knowledge/management/commands/seed_support.py" = ["S106", "E501"]
+"config/settings*.py" = ["F405", "F403"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["apps", "config"]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings_test"
+python_files = ["test_*.py"]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+filterwarnings = ["ignore::DeprecationWarning"]
+
+[tool.coverage.run]
+source = ["apps", "config"]
+omit = ["*/migrations/*", "*/tests/*"]
+branch = true
+
+[tool.uv]
+# El lock universal solo cubre CPython en Linux (Docker/CI), Windows y macOS: sin bifurcaciones por PyPy,
+# que duplicarían pines con versiones distintas (DJ-ASYNC-05).
+environments = [
+    "platform_python_implementation == 'CPython' and sys_platform == 'linux'",
+    "platform_python_implementation == 'CPython' and sys_platform == 'win32'",
+    "platform_python_implementation == 'CPython' and sys_platform == 'darwin'",
+]

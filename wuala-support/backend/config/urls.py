@@ -1,0 +1,27 @@
+from django.conf import settings
+from django.contrib import admin
+from django.urls import include, path
+
+from .health import health, ready
+
+if settings.ADMIN_REQUIRE_MFA:
+    # Admin solo con sesión verificada por TOTP (SECURITY-12). Los dispositivos
+    # TOTP se dan de alta desde el propio admin (django_otp.plugins.otp_totp).
+    from django_otp.admin import OTPAdminSite
+
+    admin.site.__class__ = OTPAdminSite
+
+urlpatterns = [
+    path("admin/", admin.site.urls),
+    path("health/", health),
+    path("api/health/ready/", ready),
+    path("api/auth/", include("apps.accounts.urls")),
+    path("api/", include("apps.conversations.urls")),
+    path("api/knowledge/", include("apps.knowledge.urls")),
+]
+
+if settings.DEBUG:
+    # Solo desarrollo: uvicorn no sirve estáticos (admin). En producción: collectstatic + nginx/CDN.
+    from django.contrib.staticfiles.urls import staticfiles_urlpatterns
+
+    urlpatterns += staticfiles_urlpatterns()

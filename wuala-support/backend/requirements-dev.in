@@ -1,0 +1,14 @@
+# Dependencias de desarrollo/CI, restringidas al lock de runtime:
+#   pip-compile --generate-hashes --strip-extras -o requirements-dev.txt requirements-dev.in
+-c requirements.txt
+-r requirements.in
+pytest>=8,<10
+pytest-django>=4.8,<5
+pytest-asyncio>=0.23,<2
+daphne>=4.1,<5
+hypothesis>=6.100,<7
+coverage>=7.5,<8
+ruff>=0.6,<1
+pip-tools>=7.4,<8
+pip-audit>=2.7,<3
+cyclonedx-bom>=4,<10

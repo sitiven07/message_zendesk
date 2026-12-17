@@ -1,0 +1,353 @@
+# Audit Log
+
+## Inicio de sesión BFI
+**Timestamp**: 2026-12-16T20:41:23Z
+**User Input**: "/bfi"
+**AI Response**: "Chequeo de actualizaciones sin conexión (omitido en silencio). Bienvenida mostrada; se solicita nombre/nickname y petición de trabajo."
+**Context**: Arranque de workflow, sin petición explícita
+
+---
+
+## Interacción (pendiente nombre y petición)
+**Timestamp**: 2026-12-16T20:41:59Z
+**User Input**: "hola"
+**AI Response**: "Saludo; se vuelven a pedir nombre/nickname y la petición de trabajo."
+**Context**: Arranque, antes de Workspace Detection
+
+---
+
+## Captura de perfil de usuario
+**Timestamp**: 2026-12-16T20:43:44Z
+**User Input**: "harold sanchez"
+**AI Response**: "Nombre guardado en bfi-state.md (## Perfil de Usuario). Se pide la petición de trabajo."
+**Context**: Arranque, antes de Workspace Detection
+
+---
+
+## Petición de trabajo + Workspace Detection
+**Timestamp**: 2026-12-16T21:16:28Z
+**User Input**: "generar wuala-sopport funcione y tenga buenas practicas, realziar todo el proceso de validacion de forma locar y de funcionalidad"
+**AI Response**: "Detectado proyecto brownfield wuala-support/ (Django+DRF+Channels+Celery, React widget y agent-desk, SDK TS). Sin artefactos de ingeniería inversa → siguiente: Reverse Engineering. Tooling: Python 3.13, Node 18, sin Docker."
+**Context**: INCEPTION - Workspace Detection
+
+---
+
+## Reverse Engineering
+**Timestamp**: 2026-12-16T21:24:59Z
+**User Input**: "(sin nueva entrada; continuación automática tras Workspace Detection)"
+**AI Response**: "Generados 8 artefactos + timestamp en bfi-docs/inception/reverse-engineering/. Línea base: pytest 19 passed (12.47s), manage.py check sin issues, makemigrations --check sin cambios, check --deploy 5 warnings (W004,W008,W012,W016,W018). Verificado: sin RabbitMQ, post_customer_message → OperationalError WinError 10061 en on_commit. 13 hallazgos (3 altos). Se solicita aprobación."
+**Context**: INCEPTION - Reverse Engineering, puerta de aprobación
+
+---
+
+## Aprobación Reverse Engineering
+**Timestamp**: 2026-12-16T21:27:56Z
+**User Input**: "aprobado"
+**AI Response**: "Reverse Engineering aprobado. Inicio Requirements Analysis."
+**Context**: INCEPTION - Reverse Engineering → Requirements Analysis
+
+---
+
+## Requirements Analysis — preguntas
+**Timestamp**: 2026-12-16T21:29:20Z
+**User Input**: "(sin nueva entrada)"
+**AI Response**: "Intención: Mejora + corrección de bugs + hardening, alcance multi-componente, complejidad moderada, profundidad Estándar. Creado bfi-docs/inception/requirements/requirement-verification-questions.md (10 preguntas de negocio + 17 opt-in de extensiones; project-topology omitida por brownfield). Recomendaciones marcadas con ⭐ y atajo Q0."
+**Context**: INCEPTION - Requirements Analysis, gate de respuestas
+
+---
+
+## Requirements Analysis — respuestas y seguimiento
+**Timestamp**: 2026-12-16T21:33:52Z
+**User Input**: "todas las recomendadas"
+**AI Response**: "Leído el archivo: Q0=a, Q1=a, Q2=b, Q3=a, Q4=b (sin minutos), Q5=a, Q6=a, Q7=a, Q8=a, Q9=b, Q10=a, Security=a; resto vacío → ⭐ por Q0. Ambigüedades: Q3=A contradice petición original de validación funcional; Q4=B sin umbral. Q9=B aceptado (sin git; respaldo del código original fuera del proyecto). Creado requirement-followup-questions.md."
+**Context**: INCEPTION - Requirements Analysis, seguimiento de ambigüedades
+
+---
+
+## Requirements Analysis — seguimiento respondido y documento generado
+**Timestamp**: 2026-12-16T21:36:12Z
+**User Input**: "listo"
+**AI Response**: "Seguimiento: Q1=a (incluir smoke E2E → P3 efectiva = B), Q2=a (barrido 1 minuto). Extensiones cargadas (security-baseline, django-rest Sec/Async/Model, async-integration C, integrations B, frontend C, PBT parcial). Generado requirements.md con 8 RF, 6 RNF y 6 excepciones CONSEQ (FE-QA-03/04, FE-QA-01/06 adaptada, SECURITY infra N/A, SECURITY-12 MFA solo admin, INT-OUT-01 límite por defecto). Extension Configuration + Enforcement + mandatos compilados en bfi-state.md. Capas OFF omitidas: Django 'Arquitectura y estructura' y 'Contratos API / DRF'."
+**Context**: INCEPTION - Requirements Analysis, puerta de aprobación
+
+---
+
+## Aprobación Requirements Analysis
+**Timestamp**: 2026-12-16T21:37:16Z
+**User Input**: "aprobar"
+**AI Response**: "Requisitos y excepciones CONSEQ aprobados (FE-QA-03 sustituida por smoke WS; FE-QA-04 N/A; FE-QA-01/06 adaptada; SECURITY infra N/A con checklist; MFA solo admin; WUALA_API_RATE por defecto 10/s). User Stories omitida. Inicio Workflow Planning."
+**Context**: INCEPTION - Requirements Analysis → Workflow Planning
+
+---
+
+## Workflow Planning
+**Timestamp**: 2026-12-16T21:38:11Z
+**AI Prompt**: "¿Aprobar el plan de ejecución?"
+**User Response**: "(pendiente)"
+**Status**: Plan creado: ejecutar FD, NFR Req, Code Gen, Build&Test; omitir US, AD, UG, NFR Design, Infra Design. Unidad única wuala-support-hardening. Riesgo medio.
+**Context**: INCEPTION - Workflow Planning, puerta de aprobación
+
+---
+
+## Workflow Planning - Approval
+**Timestamp**: 2026-12-16T21:39:18Z
+**AI Prompt**: "¿Aprobar plan estándar o ruta rápida ('rápido')?"
+**User Response**: "aprobar"
+**Status**: Approved (plan estándar). Contexto previo del usuario: "en el menor tiempo posible" → artefactos de diseño concisos.
+**Context**: Workflow plan con 4 etapas a ejecutar → Functional Design
+
+---
+
+## Functional Design — completado
+**Timestamp**: 2026-12-16T21:40:15Z
+**User Input**: "(sin nueva entrada)"
+**AI Response**: "Plan sin preguntas abiertas (decisiones fijadas en RA; usuario pidió rapidez). Generados domain-entities.md, business-logic-model.md, business-rules.md en construction/wuala-support-hardening/functional-design/. frontend-components.md N/A (sin cambios de UI). Compliance: SECURITY-11 abuso documentado; PBT-01 propiedades identificadas; DJ-ASYNC-03/04 y AIN-RES-01..04 e INT-OUT-01..04 diseñados. Se solicita aprobación."
+**Context**: CONSTRUCTION - Functional Design, puerta de aprobación
+
+---
+
+## Aprobación Functional Design
+**Timestamp**: 2026-12-16T21:40:54Z
+**User Input**: "aprobar"
+**AI Response**: "Functional Design aprobado. Inicio NFR Requirements."
+**Context**: CONSTRUCTION - Functional Design → NFR Requirements
+
+---
+
+## NFR Requirements — completado
+**Timestamp**: 2026-12-16T21:41:34Z
+**User Input**: "(sin nueva entrada)"
+**AI Response**: "Plan sin preguntas abiertas. Generados nfr-requirements.md (P1-3, A1-4, S1-14, M1-4, U1-2) y tech-stack-decisions.md (Hypothesis, fast-check, Vitest 2, MSW 2, django-otp, pip-tools, ruff, eslint 9+prettier 3, logging JSON propio, pip-audit/npm audit, CycloneDX, GitLab CI). PBT-09 conforme. Se solicita aprobación."
+**Context**: CONSTRUCTION - NFR Requirements, puerta de aprobación
+
+---
+
+## Aprobación NFR Requirements
+**Timestamp**: 2026-12-16T21:42:01Z
+**User Input**: "aprobado"
+**AI Response**: "NFR Requirements aprobado. NFR Design e Infrastructure Design omitidas (plan). Inicio Code Generation (Part 1 - Planning)."
+**Context**: CONSTRUCTION - NFR Requirements → Code Generation
+
+---
+
+## Code Generation — Part 1 Planning
+**Timestamp**: 2026-12-16T21:43:03Z
+**AI Prompt**: "¿Apruebas el plan de generación de código (34 pasos, 10 bloques) en construction/plans/wuala-support-hardening-code-generation-plan.md?"
+**User Response**: "(pendiente)"
+**Context**: CONSTRUCTION - Code Generation Planning. AGATE compilado (bloqueantes: DJ-SEC-01/02/03/04/07, DJ-ASYNC-02/04/05, DJ-MODEL-02, AIN-RES-02, INT-OUT-01/02/03, FE-QA-06 adaptado; revisión: AIN-RES-01/03).
+
+---
+
+## Code Generation — Plan aprobado
+**Timestamp**: 2026-12-16T21:43:24Z
+**User Input**: "aprobado"
+**AI Response**: "Plan aprobado. Inicio Part 2 - Generation, Paso 1."
+**Context**: CONSTRUCTION - Code Generation
+
+---
+
+## Code Generation — G2 (pre-puerta)
+**Timestamp**: 2026-12-16T22:28:18Z
+**AI Response**: "Pasos 1-34 ejecutados. G2 verde: AGATE, ruff, makemigrations --check, pytest (93), Vitest (57, 100 % de ramas), eslint, prettier, tsc. Smoke E2E 7/7."
+**Context**: CONSTRUCTION - Code Generation. Salidas textuales:
+
+```text
+### AGATE
+✅ DJ-SEC-01 sin exec/eval en settings (2 objetivo(s))
+✅ DJ-SEC-02 SECRET_KEY no literal (2 objetivo(s))
+✅ DJ-SEC-03 DEBUG no forzado a True / hosts sin comodín (2 objetivo(s))
+✅ DJ-SEC-04 REST_FRAMEWORK definido en settings efectivos (1 objetivo(s))
+✅ DJ-SEC-07 sin os.system/subprocess en la capa API (5 objetivo(s))
+✅ DJ-ASYNC-02 sin encolar desde serializers (1 objetivo(s))
+✅ DJ-ASYNC-04 tareas sin except vacío ni gc.collect (3 objetivo(s))
+✅ DJ-ASYNC-05 sin dependencias duplicadas con versiones distintas (2 objetivo(s))
+✅ DJ-MODEL-02 sin default mutable en modelos (4 objetivo(s))
+✅ AIN-RES-02 tareas con reintento declaran límite acotado (2 objetivo(s))
+✅ AIN-RES-01 guarda de idempotencia en módulos de tarea [revisión] (3 objetivo(s))
+✅ AIN-RES-03 estado terminal tras agotar reintentos [revisión] (12 objetivo(s))
+✅ INT-OUT-01 control de tasa por proveedor (2 objetivo(s))
+✅ INT-OUT-02 reintento con backoff acotado (2 objetivo(s))
+✅ INT-OUT-03 timeout explícito en llamadas y clientes (2 objetivo(s))
+✅ FE-QA-06 100 % ramas en messages/store exigido por Vitest + MSW en api (3 objetivo(s))
+
+AGATE: ✅ VERDE (0 regla(s) bloqueante(s) con fallas)
+exit=0
+### ruff
+All checks passed!
+69 files already formatted
+exit=0
+### makemigrations --check
+No changes detected
+exit=0
+### pytest + coverage
+.....................                                                    [100%]
+93 passed in 39.79s
+TOTAL                                                 2393    295    480     99    85%
+exit=0
+### vitest
+    at logout (C:\Users\sopor\OneDrive\Desktop\liquidador\wuala-support\apps\agent-desk\src\api.ts:25:12)
+    at Module.api (C:\Users\sopor\OneDrive\Desktop\liquidador\wuala-support\apps\agent-desk\src\api.ts:74:27)
+ Test Files  5 passed (5)
+      Tests  57 passed (57)
+All files          |     100 |      100 |     100 |     100 |                   
+  api.ts           |     100 |      100 |     100 |     100 |                   
+  store.ts         |     100 |      100 |     100 |     100 |                   
+  messages.ts      |     100 |      100 |     100 |     100 |                   
+  socket.ts        |     100 |      100 |     100 |     100 |                   
+exit=0
+### eslint
+sin hallazgos
+exit=0
+### prettier
+[warn] docker-compose.yml  (corregido después con prettier --write; YAML semánticamente idéntico; re-check: prettier OK)
+[warn] Code style issues found in the above file. Run Prettier with --write to fix.
+exit=1
+### tsc
+sin errores
+```
+
+Smoke E2E (scripts/smoke_e2e.py, uvicorn real + SQLite temporal): 7/7 escenarios OK en 28.7 s.
+
+---
+
+## Code Generation — Puerta presentada
+**Timestamp**: 2026-12-16T22:28:49Z
+**AI Prompt**: "💻 Generación de Código Completa — ¿Solicitar cambios o continuar a Build and Test?"
+**User Response**: "(pendiente)"
+**Context**: CONSTRUCTION - Code Generation. Resumen: bfi-docs/construction/wuala-support-hardening/code/code-summary.md
+
+---
+
+## Code Generation — Aprobado
+**Timestamp**: 2026-12-16T22:42:19Z
+**User Input**: "b"
+**AI Response**: "Code Generation aprobado. Inicio Build and Test."
+**Context**: CONSTRUCTION - Code Generation → Build and Test
+
+---
+
+## Build and Test — Ejecución real
+**Timestamp**: 2026-12-16T22:57:31Z
+**AI Response**: "Build OK; pytest 93/93 (93 colectados, 0 errores de colección); Vitest 57/57; smoke E2E 7/7; BT-SMOKE 12/12; dev.ps1 setup/run OK; pip-audit 0; npm audit prod 0 (10 solo dev, pendiente de decisión). Corregidos: proxy Vite IPv6 (::1) y detección de python en el gate."
+**Context**: CONSTRUCTION - Build and Test. Salidas:
+
+```text
+### pytest --collect-only
+
+93 tests collected in 2.53s
+### pytest + coverage
+93 passed in 42.56s
+TOTAL                                                 2393    295    480     99    85%
+### vitest
+ Test Files  5 passed (5)
+      Tests  57 passed (57)
+All files          |     100 |      100 |     100 |     100 |                   
+### lint
+All checks passed!
+69 files already formatted
+lint+tsc OK
+### AGATE (G3 local)
+AGATE: ✅ VERDE (0 regla(s) bloqueante(s) con fallas)
+### smoke E2E
+  ✅ 1 health/readiness (0.8s) — ready={'db': 'ok', 'cache': 'ok', 'channels': 'ok'}
+  ✅ 2 login JWT (3.1s) — ana id=2; credencial errónea → 401
+  ✅ 3 flujo informativo + CSAT (0.8s) — conv 1 cerrada con CSAT 5
+  ✅ 4 cancelación automática WU-1235 (0.6s) — pasos ['getOrder', 'getGrillaManagement', 'cancelOrder']
+  ✅ 5 corrección con aprobación WU-1234 (0.6s) — corrección 2 proposed → executed
+  ✅ 6 API caída ERR-1001 → escala (1.8s) — escalado (Falla consultando Wuala: getOrder: HTTP 503)
+  ✅ 7 humano: asignación, nota interna, transferencia, CSAT (4.2s) — asignado a 3 → transferido a 2 → resuelto → CSAT 4; nota interna no filtrada
+
+Smoke E2E: 7/7 escenarios OK en 29.4s
+
+### BT-SMOKE (build de producción + vite preview)
+✅ GET http://localhost:8000/health/ → 200 (esperado 200, contiene 'ok')
+✅ GET http://localhost:8000/api/health/ready/ → 200 (esperado 200, contiene '"ready"')
+✅ GET http://localhost:8000/admin/login/ → 200 (esperado 200, contiene 'csrfmiddlewaretoken')
+✅ GET http://localhost:8000/api/conversations/ → 401 (esperado 401, contiene 'detail')
+✅ POST http://localhost:8000/api/widget/session/ → 201 (esperado 201, contiene 'token')
+✅ GET http://localhost:5173/ → 200 (esperado 200, contiene '<div id="root">') · bundle /assets/index-5_xrxDkx.js 200 154696 B ✅ · CSP(preview)=no (la pone nginx en prod)
+✅ GET http://localhost:5173/?mode=full → 200 (esperado 200, contiene '<div id="root">')
+✅ GET http://localhost:5173/api/health/ready/ → 200 (esperado 200, contiene '"ready"')
+✅ GET http://localhost:5174/ → 200 (esperado 200, contiene '<div id="root">') · bundle /assets/index-C6bxsJTo.js 200 169724 B ✅ · CSP(preview)=no (la pone nginx en prod)
+✅ GET http://localhost:5174/api/health/ready/ → 200 (esperado 200, contiene '"ready"')
+✅ WS ws://localhost:5173/ws/chat/ (proxy) → hello con 2 mensajes
+✅ WS ws://localhost:5174/ws/agent/ (proxy, JWT de ana) → hello agente=Ana Pérez
+BT-SMOKE: 12/12 URLs OK
+
+### Seguridad
+### pip-audit (runtime lock)
+No known vulnerabilities found
+exit=0
+### pip-audit (dev lock)
+No known vulnerabilities found
+### npm audit (producción)
+found 0 vulnerabilities
+### npm audit (todo)
+
+
+10 vulnerabilities (5 moderate, 1 high, 4 critical)
+
+To address all issues (including breaking changes), run:
+  npm audit fix --force
+### SBOM
+componentes: 46
+```
+
+---
+
+## Build and Test — Puerta presentada
+**Timestamp**: 2026-12-16T22:57:31Z
+**AI Prompt**: "🔨 Construcción y Pruebas Completas — ¿Aprobar y continuar a Operations, o solicitar cambios (p. ej. actualizar Node 22 + Vite/Vitest)?"
+**User Response**: "(pendiente)"
+**Context**: Resumen en bfi-docs/construction/build-and-test/build-and-test-summary.md; CLAUDE.md generado (CTX-01).
+
+---
+
+## Build and Test — Aprobado · Workflow completo
+**Timestamp**: 2026-12-16T23:35:32Z
+**User Input**: "b"
+**AI Response**: "Build and Test aprobado. CONSTRUCTION cerrada. Operations es placeholder: workflow BFI completo. Cambios posteriores se rigen por MANT (clasificar defecto/alcance), audit.md y CTX-02. Pendiente opcional registrado: actualizar Node 22 + Vite 6 + Vitest 4 (vulnerabilidades solo de desarrollo)."
+**Context**: CONSTRUCTION - Build and Test → fin del workflow
+
+---
+
+## Post-entrega (MANT-01) — admin no carga
+**Timestamp**: 2026-12-16T23:37:43Z
+**User Input**: "Failed to Load Page ERR_CONNECTION_REFUSED (-102) URL: http://localhost:8000/admin me sale esto"
+**AI Response**: "Clasificación: no es defecto ni alcance; los servidores locales estaban detenidos (se apagaron tras las pruebas). Se levantó scripts/dev.ps1 run en segundo plano; :8000/admin/login, :5173, :5174 y el proxy /api responden 200."
+**Context**: OPERATIONS (post-entrega)
+
+---
+
+## Post-entrega (MANT-01) — Amendment 1 abierto
+**Timestamp**: 2026-12-17T01:54:47Z
+**User Input**: "dale
+Necesito que me desarrrolles proceso de endpoints y una documentacion para poder hacer que wuala support se pueda conectar directamente dentro de wuala y pueda buscar los casos de usos especificos como ir a validar opor medio de contratos establecidos para enviar a Wuala para saber si la informacion es correcta para asi hacer valer que la cancelacion, el cambio de disponibilidad o cualquiera que necesite de una validacion fuera de wuala support se pueda atender dentro del proceso de validacion por contrato en wuala, necesito que el sistema cuente con un proceso de backoff y tambien de alertas, de pedidos que lleguen de otros lkugares como slack, o el mismo wuala o cualquier herramienta para que se pueda integrar por medio de tockens y que este brinde un webhook por tocken bearer, necesito que hagas un dashcboard en lo principal  y que reuna todos las herramientas, que los chats sean ahora por iframe y que se puedan editar, que el front tenga un dashbopard muy potente, que aparezca para editar el iframe tambien para que el iframe sea instalable desde cualquier pagina para que este se pueda conecxtar desde cualquier lugar o en su defecto podamos hacer de que el proceso de desarrollo se agil y de integracio, tambien tenemos que estar prepartados para que el sistema este prepara para la omnicanalidad por lo menos iframe, whatsapp, facebook o cualquiera de esos, necesito que el desarrollo de alto performance y que la fluidez de la plataforma sea muy buena, agregale iconografias, cambia el estilo por una aplicacion mas futurista y con la capacidad de desarrollo, cuando termines entregame los diagramas de  acciones, websocket en js, agentes en prython yu que el proceso de cache haga que todo sea agil, rapido, y que maneje backoff fluctuacion, serializadores sencillos, cleancode, buenas practyicas y al mismo tiempo un proceso capaz de recibir mucho sufiurmiento de latencia, y tmabien saturacion patrones capaces de ahorrar memoria y un algoritmo y complejhdad biuen hecha, buenos constructores, instanciaciones, funciones necesarias, y portgress en sistema estrella por la transaccionalidad."
+**AI Response**: "Clasificación MANT-01: CAMBIO DE ALCANCE (altera P1, P3, P10 y añade módulos nuevos). Según MANT-02 se abre amendment-1; 14 preguntas en bfi-docs/amendments/amendment-1/amendment-1-questions.md. Ningún código modificado hasta recibir respuestas."
+**Context**: OPERATIONS (post-entrega) → reapertura INCEPTION (amendment-1). Servidores dev detenidos por el usuario/app (tarea bjbk3d9t5).
+
+---
+
+## Amendment 1 — Requirements Analysis: respuestas recibidas
+**Timestamp**: 2026-12-17T02:03:05Z
+**User Input**: "lISTPO"
+**AI Response**: "Respuestas leídas: Q1–Q14 = A (todas las recomendadas). Requisitos generados en bfi-docs/amendments/amendment-1/requirements.md (12 FR, 7 SEC, 11 NFR, propuesta de extensiones: Django REST +Api para /api/v1, Async Integration A-D, Integrations A-C, Frontend B+C). Puerta de Requirements Analysis presentada."
+**Context**: AMENDMENT-1 — INCEPTION / Requirements Analysis
+
+---
+
+## Amendment 1 — Requirements Analysis: puerta presentada
+**Timestamp**: 2026-12-17T02:03:05Z
+**AI Prompt**: "🔍 Requirements Analysis Complete — ¿Solicitar cambios o aprobar y continuar a Workflow Planning?"
+**User Response**: "(pendiente)"
+**Context**: AMENDMENT-1 — INCEPTION / Requirements Analysis
+
+---
+
+## Amendment 1 — Requirements Analysis: aprobado · repositorio remoto
+**Timestamp**: 2026-12-17T02:07:07Z
+**User Input**: "Aprobar y sube este reposityorio https://github.com/sitiven07/message_zendesk.git y cada vez que me vayas a preguntar si los apruebo"
+**AI Response**: "Requisitos de amendment-1 aprobados (incl. configuración de extensiones). Clasificación MANT-01: cambio de alcance sobre P9 (antes: sin git ni push) — el usuario lo autoriza explícitamente. Interpretación: commit + push a origin/main antes de cada puerta de aprobación. Revisión previa de secretos: sin hallazgos (.env.local ignorado; .env*.example solo con valores demo). Excluidos: .bfi/, .claude/, wuala-support.bak-*/. .gitattributes fija LF (scripts sh). CLAUDE.md actualizado (CTX-02)."
+**Context**: AMENDMENT-1 — INCEPTION / Requirements Analysis → Workflow Planning
+
+---

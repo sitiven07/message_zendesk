@@ -1,0 +1,107 @@
+# Contrato OpenAPI esperado de la API de Wuala para el módulo de soporte.
+# Reemplázalo por el spec real (WUALA_OPENAPI_SPEC=ruta_o_url). El sistema
+# llama las operaciones por `operationId`, así que basta con que los
+# operationId usados en las reglas existan en el spec real.
+openapi: 3.0.3
+info:
+  title: Wuala API (soporte)
+  version: 0.1.0
+servers:
+  - url: https://api.wuala.example/v1
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+  schemas:
+    Order:
+      type: object
+      properties:
+        id: {type: string}
+        status: {type: string, enum: [created, assigned, in_progress, delivered, finished, cancelled]}
+        slot: {type: string, enum: [morning, afternoon, evening]}
+        issue: {type: string, nullable: true, description: "technical | null"}
+        dates_outdated: {type: boolean}
+        wualer_id: {type: string}
+security:
+  - bearer: []
+paths:
+  /orders/{orderId}:
+    get:
+      operationId: getOrder
+      summary: Consultar pedido
+      parameters:
+        - {name: orderId, in: path, required: true, schema: {type: string}}
+      responses:
+        "200": {description: OK, content: {application/json: {schema: {$ref: "#/components/schemas/Order"}}}}
+        "404": {description: No existe}
+  /grilla/orders/{orderId}:
+    get:
+      operationId: getGrillaManagement
+      summary: Consultar en la grilla si el wualer registró gestión
+      parameters:
+        - {name: orderId, in: path, required: true, schema: {type: string}}
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  managed_by_wualer: {type: boolean}
+                  note: {type: string}
+  /orders/{orderId}/cancel:
+    post:
+      operationId: cancelOrder
+      summary: Cancelar pedido
+      parameters:
+        - {name: orderId, in: path, required: true, schema: {type: string}}
+      requestBody:
+        content:
+          application/json:
+            schema: {type: object, properties: {reason: {type: string}}}
+      responses:
+        "200": {description: OK}
+  /orders/{orderId}/slot:
+    post:
+      operationId: changeOrderSlot
+      summary: Cambiar franja horaria
+      parameters:
+        - {name: orderId, in: path, required: true, schema: {type: string}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [slot]
+              properties: {slot: {type: string, enum: [morning, afternoon, evening]}}
+      responses:
+        "200": {description: OK}
+  /orders/{orderId}/refresh-dates:
+    post:
+      operationId: updateOrderDates
+      summary: Actualización de fechas de pedido
+      parameters:
+        - {name: orderId, in: path, required: true, schema: {type: string}}
+      responses:
+        "200": {description: OK}
+  /orders/{orderId}/status:
+    post:
+      operationId: updateOrderStatus
+      summary: Actualización de estado manual
+      parameters:
+        - {name: orderId, in: path, required: true, schema: {type: string}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: {type: string}
+                source: {type: string}
+      responses:
+        "200": {description: OK}

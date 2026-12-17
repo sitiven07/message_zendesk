@@ -1,0 +1,23 @@
+import os
+
+os.environ.setdefault("DJANGO_ENV", "local")
+os.environ.setdefault("LOG_FORMAT", "plain")
+
+import dj_database_url  # noqa: E402
+
+from .settings import *  # noqa: F401,F403,E402
+
+# Por defecto SQLite en memoria (rápido). Para validar bloqueos reales:
+#   TEST_DATABASE_URL=postgres://... python -m pytest
+DATABASES = {
+    "default": dj_database_url.parse(os.environ["TEST_DATABASE_URL"])
+    if os.environ.get("TEST_DATABASE_URL")
+    else {"ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:"}
+}
+CELERY_TASK_ALWAYS_EAGER = True
+CHANNEL_LAYERS = {"default": {"BACKEND": "channels.layers.InMemoryChannelLayer"}}
+CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
+INTEGRATIONS = {**INTEGRATIONS, "MODE": "mock", "RETRY_BASE_SECONDS": 0.0, "RETRY_MAX_SECONDS": 0.0}  # noqa: F405
+AI = {**AI, "PROVIDER": "kb"}  # noqa: F405
+ADMIN_REQUIRE_MFA = False
+PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]  # solo tests (velocidad)

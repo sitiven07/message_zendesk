@@ -1,0 +1,111 @@
+# CI de Wuala Support: lint → test → build → security (+ puerta de arquitectura).
+stages: [lint, test, build, security]
+
+default:
+  interruptible: true
+
+variables:
+  PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
+  npm_config_cache: "$CI_PROJECT_DIR/.cache/npm"
+
+.python:
+  image: python:3.12.8-slim
+  cache: { key: pip-$CI_COMMIT_REF_SLUG, paths: [.cache/pip] }
+  before_script:
+    - cd backend
+    - pip install --require-hashes -r requirements-dev.txt
+
+.node:
+  image: node:22.12-alpine
+  cache: { key: { files: [package-lock.json] }, paths: [.cache/npm] }
+  before_script:
+    - npm ci --no-audit --no-fund
+
+# ------------------------------------------------------------------ lint
+lint:backend:
+  extends: .python
+  stage: lint
+  script:
+    - ruff check . ../scripts
+    - ruff format --check . ../scripts
+    - DJANGO_SETTINGS_MODULE=config.settings_test python manage.py makemigrations --check --dry-run
+
+lint:frontend:
+  extends: .node
+  stage: lint
+  script:
+    - npm run lint
+    - npm run format:check
+    - npm run typecheck
+
+architecture-gate:
+  image: python:3.12.8-slim
+  stage: lint
+  script:
+    - sh infra/ci/architecture-gate.sh
+
+# ------------------------------------------------------------------ test
+test:backend:
+  extends: .python
+  stage: test
+  script:
+    - coverage run -m pytest -q --junitxml=../junit-backend.xml
+    - coverage report
+    - coverage xml -o ../coverage-backend.xml
+  coverage: '/^TOTAL.*\s(\d+(?:\.\d+)?)%/'
+  artifacts:
+    when: always
+    reports:
+      junit: junit-backend.xml
+      coverage_report: { coverage_format: cobertura, path: coverage-backend.xml }
+
+test:backend-postgres:
+  extends: .python
+  stage: test
+  services: [{ name: "postgres:16.6-alpine", alias: postgres }]
+  variables:
+    POSTGRES_USER: wuala
+    POSTGRES_PASSWORD: wuala
+    POSTGRES_DB: wuala_test
+    TEST_DATABASE_URL: postgres://wuala:wuala@postgres:5432/wuala_test
+  script:
+    - python -m pytest -q
+
+test:frontend:
+  extends: .node
+  stage: test
+  script:
+    - npm run test:coverage
+
+smoke:e2e:
+  extends: .python
+  stage: test
+  script:
+    - cd .. && python scripts/smoke_e2e.py
+
+# ------------------------------------------------------------------ build
+build:frontend:
+  extends: .node
+  stage: build
+  script:
+    - npm run build
+  artifacts:
+    paths: [apps/widget/dist, apps/agent-desk/dist]
+    expire_in: 1 week
+
+# ------------------------------------------------------------------ security
+security:python:
+  extends: .python
+  stage: security
+  script:
+    - pip-audit -r requirements.txt --require-hashes --strict
+    - cyclonedx-py requirements requirements.txt -o ../sbom-backend.json
+  artifacts: { paths: [sbom-backend.json] }
+
+security:node:
+  extends: .node
+  stage: security
+  script:
+    - npm audit --omit=dev --audit-level=high
+    - npx --yes @cyclonedx/cyclonedx-npm@1.19.3 --omit dev --output-file sbom-frontend.json
+  artifacts: { paths: [sbom-frontend.json] }

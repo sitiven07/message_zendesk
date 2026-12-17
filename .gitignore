@@ -1,0 +1,11 @@
+# Herramientas locales y respaldo (no se publican)
+.bfi/
+.claude/
+wuala-support.bak-*/
+# Secretos y artefactos (complementa wuala-support/.gitignore)
+.env
+.env.local
+*.sqlite3
+node_modules/
+.venv/
+__pycache__/
