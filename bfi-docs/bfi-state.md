@@ -14,7 +14,7 @@
 - **Project**: wuala-support
 - **Project Type**: Brownfield
 - **Start Date**: 2026-12-16T21:16:28Z
-- **Current Stage**: AMENDMENT-1 — CONSTRUCTION U2 Functional Design (completo, esperando aprobación)
+- **Current Stage**: AMENDMENT-1 — CONSTRUCTION U2 Code Generation (Parte 1: plan, esperando aprobación)
 
 ## Workspace State
 - **Existing Code**: Yes

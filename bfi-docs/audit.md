@@ -674,3 +674,19 @@ AGATE: ✅ VERDE (0 regla(s) bloqueante(s) con fallas)
 **Context**: AMENDMENT-1 — CONSTRUCTION U2 / Functional Design (puerta de aprobación)
 
 ---
+
+## Amendment 1 — U2 Functional Design: aprobación
+**Timestamp**: 2026-12-17T14:45:00Z
+**User Input**: "apruebado"
+**AI Response**: "Functional Design de U2 aprobado. Siguiente: Code Generation (NFR heredadas de U1; Infrastructure Design omitido)."
+**Context**: AMENDMENT-1 — CONSTRUCTION U2 / Functional Design → Code Generation
+
+---
+
+## Amendment 1 — U2 Code Generation: plan (Parte 1)
+**Timestamp**: 2026-12-17T14:55:00Z
+**AI Prompt**: "Plan de 22 pasos en bfi-docs/construction/plans/u2-omnicanal-iframe-code-generation-plan.md, con 3 ajustes técnicos al FD (iframe servido desde el origen del widget; sesión verifica host_origin + Origin del widget; transporte simulado de Meta en local) y CONSEQ. ¿Apruebas el plan?"
+**User Response**: "(pendiente)"
+**Context**: AMENDMENT-1 — CONSTRUCTION U2 / Code Generation (puerta del plan)
+
+---
