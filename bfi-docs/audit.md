@@ -479,3 +479,19 @@ Necesito que me desarrrolles proceso de endpoints y una documentacion para poder
 **Context**: AMENDMENT-1 — CONSTRUCTION U1 / NFR Design. Commit + push previo.
 
 ---
+
+## Amendment 1 — U1 NFR Design: aprobado
+**Timestamp**: 2026-12-17T02:37:56Z
+**User Input**: "aprobar"
+**AI Response**: "Diseño NFR aprobado. Code Generation Parte 1: plan de 30 pasos en bfi-docs/construction/plans/u1-plataforma-integracion-code-generation-plan.md."
+**Context**: AMENDMENT-1 — CONSTRUCTION U1 / NFR Design → Code Generation (planificación)
+
+---
+
+## Amendment 1 — U1 Code Generation: plan presentado
+**Timestamp**: 2026-12-17T02:37:56Z
+**AI Prompt**: "Plan de generación de código de U1 (30 pasos, A–H). ¿Aprobar el plan para iniciar la generación?"
+**User Response**: "(pendiente)"
+**Context**: AMENDMENT-1 — CONSTRUCTION U1 / Code Generation Parte 1. Commit + push previo.
+
+---
