@@ -407,3 +407,11 @@ Necesito que me desarrrolles proceso de endpoints y una documentacion para poder
 **Context**: AMENDMENT-1 — INCEPTION / Units Generation. Commit + push previo.
 
 ---
+
+## Amendment 1 — Units Generation: aprobado · inicio CONSTRUCTION U1
+**Timestamp**: 2026-12-17T02:21:38Z
+**User Input**: "aprobar"
+**AI Response**: "Unidades aprobadas. Configuración de extensiones del amendment aplicada en bfi-state.md y CLAUDE.md (Django REST +Api /api/v1; Async Integration A-D; Integrations A-C; Frontend B+C). U1 Functional Design: plan con 9 preguntas de reglas de negocio en bfi-docs/construction/plans/u1-plataforma-integracion-functional-design-plan.md."
+**Context**: AMENDMENT-1 — INCEPTION completa → CONSTRUCTION U1 / Functional Design
+
+---

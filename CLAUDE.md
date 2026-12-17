@@ -38,6 +38,6 @@ Antes de CUALQUIER etapa, si el turno arrancó con un resumen:
 1. Relee bfi-docs/bfi-state.md → ## Enforcement (criterios y formato completos).
 2. Carga las reglas de las extensiones activas aplicables a la etapa.
 3. Toda puerta de Construction exige el resumen compliant/non-compliant/N/A por regla.
-   - Extensiones activas: Security Baseline (todas) · Django REST (Sec, Async, Model) · Async Integration (C: AIN-RES) · Integrations (B: INT-OUT) · Frontend (C: FE-QA) · PBT parcial (02, 03, 07, 08, 09)
+   - Extensiones activas: Security Baseline (todas) · Django REST (Api solo /api/v1, Sec, Async, Model) · Async Integration (A, B, C, D) · Integrations (A INT-WHK, B INT-OUT, C) · Frontend (B, C) · PBT parcial (02, 03, 07, 08, 09)
    - Gate AGATE: wuala-support/infra/ci/architecture-gate.sh
    - Mandatos transversales (cada puerta): CONSEQ · BT-SMOKE · resto en bfi-state.md → ## Enforcement

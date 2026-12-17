@@ -14,7 +14,7 @@
 - **Project**: wuala-support
 - **Project Type**: Brownfield
 - **Start Date**: 2026-12-16T21:16:28Z
-- **Current Stage**: AMENDMENT-1 — Units Generation (puerta de aprobación)
+- **Current Stage**: AMENDMENT-1 — CONSTRUCTION U1 Functional Design (preguntas pendientes)
 
 ## Workspace State
 - **Existing Code**: Yes
@@ -78,10 +78,10 @@
 | Extension | Enabled | Decided At |
 |---|---|---|
 | Security Baseline | Yes (todas las reglas; N/A infra documentados) | Requirements Analysis |
-| Django REST | Yes — Arch: OFF, Api: OFF, Sec: ON, Async: ON, Model: ON | Requirements Analysis |
-| Async Integration | Yes — solo Capa C (AIN-RES) | Requirements Analysis |
-| Integrations | Yes — solo B (INT-OUT) | Requirements Analysis |
-| Frontend | Yes — solo C (FE-QA), con excepciones FE-QA-03/04 pendientes de aprobación | Requirements Analysis |
+| Django REST | Yes — Arch: OFF, Api: ON (solo /api/v1, amendment-1), Sec: ON, Async: ON, Model: ON | Requirements Analysis (+A1) |
+| Async Integration | Yes — Capas A, B, C, D (A1); E N/A local | Requirements Analysis (+A1) |
+| Integrations | Yes — A (INT-WHK), B (INT-OUT), C (payloads) (A1) | Requirements Analysis (+A1) |
+| Frontend | Yes — B (stack/estado) + C (FE-QA) (A1) | Requirements Analysis (+A1) |
 | Property-Based Testing | Partial (PBT-02, 03, 07, 08, 09 bloqueantes) | Requirements Analysis |
 | Docker Ops | No | Requirements Analysis |
 | AI Agents | No | Requirements Analysis |
@@ -98,7 +98,7 @@
 
 ## Enforcement
 <!-- Se sincroniza con ## Extension Configuration (CTX-RES-01) -->
-- Extensiones activas (verificar en cada puerta): Security Baseline; Django REST [Sec, Async, Model]; Async Integration [C]; Integrations [B]; Frontend [C]; PBT [Partial]
+- Extensiones activas (verificar en cada puerta): Security Baseline; Django REST [Api(/api/v1), Sec, Async, Model]; Async Integration [A, B, C, D]; Integrations [A, B, C]; Frontend [B, C]; PBT [Partial]
 - Gate AGATE (ruta canónica): infra/ci/architecture-gate.sh (en wuala-support/)
 - Formato de auditoría: input crudo + ISO 8601 + salida del gate verbatim (G2)
 
