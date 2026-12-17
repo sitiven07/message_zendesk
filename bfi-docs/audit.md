@@ -351,3 +351,11 @@ Necesito que me desarrrolles proceso de endpoints y una documentacion para poder
 **Context**: AMENDMENT-1 — INCEPTION / Requirements Analysis → Workflow Planning
 
 ---
+
+## Amendment 1 — Workflow Planning: puerta presentada
+**Timestamp**: 2026-12-17T02:12:48Z
+**AI Prompt**: "📋 Workflow Planning Complete — plan en bfi-docs/amendments/amendment-1/execution-plan.md. ¿Solicitar cambios, añadir etapas omitidas o aprobar y continuar a Application Design?"
+**User Response**: "(pendiente)"
+**Context**: AMENDMENT-1 — INCEPTION / Workflow Planning. Commit + push a origin/main antes de la puerta.
+
+---
