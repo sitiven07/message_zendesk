@@ -5,12 +5,12 @@
 **Instrucciones**: responde cada `[Answer]:` y escribe "listo" en el chat.
 
 ## Plan
-- [ ] Rendimiento y saturación: metas, presupuestos y forma de medirlos
-- [ ] Disponibilidad y resiliencia: límites por proveedor (rate, breaker, bulkhead, reintentos)
-- [ ] Seguridad: SEC-A1-* llevados a valores verificables, más las reglas de las extensiones nuevas (INT-WHK, DJ-API, AIN)
-- [ ] Mantenibilidad: cobertura y calidad de los módulos nuevos
-- [ ] Observabilidad
-- [ ] Stack: versiones de las dependencias nuevas → `tech-stack-decisions.md`
+- [x] Rendimiento y saturación: metas, presupuestos y forma de medirlos
+- [x] Disponibilidad y resiliencia: límites por proveedor (rate, breaker, bulkhead, reintentos)
+- [x] Seguridad: SEC-A1-* llevados a valores verificables, más las reglas de las extensiones nuevas (INT-WHK, DJ-API, AIN)
+- [x] Mantenibilidad: cobertura y calidad de los módulos nuevos
+- [x] Observabilidad
+- [x] Stack: versiones de las dependencias nuevas → `tech-stack-decisions.md`
 
 ## Ya decidido (sin pregunta)
 - Metas de A1-D11: lecturas cacheadas p95 < 200 ms, ingesta < 50 ms, 500 WS por proceso, full jitter, bulkhead, load shedding (1000), caché anti-estampida y bundle ≤ 250 KB.
@@ -26,7 +26,7 @@ A) En el smoke E2E (servidor real): se envían 200 webhooks firmados en secuenci
 B) Solo la verificación estructural de pytest (sin medir tiempo; en Windows y CI los tiempos varían)
 C) Other (please describe after [Answer]: tag below)
 
-[Answer]: 
+[Answer]: a
 
 ## Question 2
 Límites por proveedor (bulkhead = llamadas simultáneas; rate = por segundo):
@@ -35,7 +35,7 @@ A) Wuala: bulkhead 10, rate 20/s (el actual). Callbacks: bulkhead 20 en total y 
 B) Otros valores (indícalos)
 C) Other (please describe after [Answer]: tag below)
 
-[Answer]: 
+[Answer]: A
 
 ## Question 3
 Cobertura mínima de los módulos nuevos de U1:
@@ -45,7 +45,7 @@ B) 100 % de ramas en todos los módulos nuevos
 C) Sin umbral, solo reportada
 D) Other (please describe after [Answer]: tag below)
 
-[Answer]: 
+[Answer]: a
 
 ## Question 4
 ¿Qué observabilidad se añade?
@@ -54,4 +54,4 @@ A) Logs JSON con `request_id`, `integration_id`, `inbound_request_id` y la durac
 B) Lo de A, más un endpoint `/metrics` en formato Prometheus (añade `prometheus-client` y la configuración multiproceso)
 C) Other (please describe after [Answer]: tag below)
 
-[Answer]: 
+[Answer]: a

@@ -439,3 +439,19 @@ Necesito que me desarrrolles proceso de endpoints y una documentacion para poder
 **Context**: AMENDMENT-1 — CONSTRUCTION U1 / Functional Design → NFR Requirements
 
 ---
+
+## Amendment 1 — U1 NFR Requirements: respuestas y artefactos
+**Timestamp**: 2026-12-17T02:31:31Z
+**User Input**: "listo"
+**AI Response**: "NFR-U1 Q1..Q4 = A. Generados nfr-requirements.md (R1-R9 rendimiento, D1-D8 resiliencia, S15-S27 seguridad incl. INT-WHK-01..05/DJ-API, M5-M9, O1-O5, CONSEQ) y tech-stack-decisions.md (jsonschema 4.26.0, drf-spectacular 0.30.0, cryptography 51.0.1; react-router-dom ^6.30.6 porque v7 exige Node>=20 y local es 18.20.5; @tanstack/react-query ^5.108; lucide-react ^1.93)."
+**Context**: AMENDMENT-1 — CONSTRUCTION U1 / NFR Requirements
+
+---
+
+## Amendment 1 — U1 NFR Requirements: puerta presentada
+**Timestamp**: 2026-12-17T02:31:31Z
+**AI Prompt**: "📊 Requisitos NFR Completos - u1-plataforma-integracion — ¿Solicitar cambios o continuar a NFR Design?"
+**User Response**: "(pendiente)"
+**Context**: AMENDMENT-1 — CONSTRUCTION U1 / NFR Requirements. Commit + push previo.
+
+---
