@@ -415,3 +415,19 @@ Necesito que me desarrrolles proceso de endpoints y una documentacion para poder
 **Context**: AMENDMENT-1 — INCEPTION completa → CONSTRUCTION U1 / Functional Design
 
 ---
+
+## Amendment 1 — U1 Functional Design: respuestas y artefactos
+**Timestamp**: 2026-12-17T02:26:33Z
+**User Input**: "LISTO"
+**AI Response**: "Respuestas FD-U1 Q1..Q9 = A (Q7 escrita 'aa', interpretada como A: única opción posible con esas letras). Artefactos en bfi-docs/construction/u1-plataforma-integracion/functional-design/: domain-entities.md (6 entidades + ER), business-rules.md (BR-TK, BR-WH, BR-PR, BR-CT con contratos order.cancel/order.change_slot, BR-EX, BR-CB, BR-AL, BR-RT, catálogo de errores), business-logic-model.md (secuencias, estados, ejemplos con el mock, trazabilidad). Dependencia nueva: cryptography (Fernet para signing_secret en reposo)."
+**Context**: AMENDMENT-1 — CONSTRUCTION U1 / Functional Design
+
+---
+
+## Amendment 1 — U1 Functional Design: puerta presentada
+**Timestamp**: 2026-12-17T02:26:33Z
+**AI Prompt**: "🔧 Diseño Funcional Completo - u1-plataforma-integracion — ¿Solicitar cambios o continuar a NFR Requirements?"
+**User Response**: "(pendiente)"
+**Context**: AMENDMENT-1 — CONSTRUCTION U1 / Functional Design. Commit + push previo.
+
+---
