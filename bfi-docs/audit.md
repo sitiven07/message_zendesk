@@ -367,3 +367,19 @@ Necesito que me desarrrolles proceso de endpoints y una documentacion para poder
 **Context**: AMENDMENT-1 — INCEPTION / Workflow Planning → Application Design
 
 ---
+
+## Amendment 1 — Application Design: respuestas y artefactos
+**Timestamp**: 2026-12-17T02:17:46Z
+**User Input**: "listo" (respuestas vacías → se pidió completarlas) · "todas las recomendadas"
+**AI Response**: "Q1–Q9 = A registradas en application-design-plan.md. Artefactos en bfi-docs/amendments/amendment-1/application-design/: components.md (15 componentes), component-methods.md, services.md (S-1..S-7), component-dependency.md (matriz sin ciclos; inversión por hooks), application-design.md (AD-01..AD-12, trazabilidad FR/SEC/NFR). Dependencias nuevas propuestas: jsonschema, drf-spectacular, react-router-dom, @tanstack/react-query, lucide-react."
+**Context**: AMENDMENT-1 — INCEPTION / Application Design
+
+---
+
+## Amendment 1 — Application Design: puerta presentada
+**Timestamp**: 2026-12-17T02:17:46Z
+**AI Prompt**: "🏗️ Diseño de la Aplicación Completo — ¿Solicitar cambios o aprobar y continuar a Units Generation?"
+**User Response**: "(pendiente)"
+**Context**: AMENDMENT-1 — INCEPTION / Application Design. Commit + push previo.
+
+---

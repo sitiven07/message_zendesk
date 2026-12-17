@@ -5,20 +5,20 @@
 
 ## Plan
 
-- [ ] Fijar las fronteras de los módulos backend nuevos y su fachada pública (`services.py` por módulo)
-- [ ] Definir el protocolo `ChannelAdapter` y el registro de adaptadores
-- [ ] Definir el motor de contratos (entrada, lookups, precondiciones, acción) y su relación con `Correction`
-- [ ] Definir el pipeline de ingesta (autenticación → firma → idempotencia → shedding → cola → procesador por tipo → callback)
-- [ ] Definir los eventos WS aditivos (`alert`, `metrics`) y su difusión
-- [ ] Definir la estructura de la consola (rutas, estado de servidor, componentes compartidos, tema)
-- [ ] Definir el flujo `embed.js` → página iframe → widget (postMessage, tema y CSP)
-- [ ] Definir el módulo de analítica (dimensiones, hechos, ETL, API) y el helper de caché
-- [ ] Generar `components.md`
-- [ ] Generar `component-methods.md`
-- [ ] Generar `services.md`
-- [ ] Generar `component-dependency.md`
-- [ ] Generar el consolidado `application-design.md`
-- [ ] Validar completitud y consistencia (cada FR asignado a un componente; sin ciclos de dependencia)
+- [x] Fijar las fronteras de los módulos backend nuevos y su fachada pública (`services.py` por módulo)
+- [x] Definir el protocolo `ChannelAdapter` y el registro de adaptadores
+- [x] Definir el motor de contratos (entrada, lookups, precondiciones, acción) y su relación con `Correction`
+- [x] Definir el pipeline de ingesta (autenticación → firma → idempotencia → shedding → cola → procesador por tipo → callback)
+- [x] Definir los eventos WS aditivos (`alert`, `metrics`) y su difusión
+- [x] Definir la estructura de la consola (rutas, estado de servidor, componentes compartidos, tema)
+- [x] Definir el flujo `embed.js` → página iframe → widget (postMessage, tema y CSP)
+- [x] Definir el módulo de analítica (dimensiones, hechos, ETL, API) y el helper de caché
+- [x] Generar `components.md`
+- [x] Generar `component-methods.md`
+- [x] Generar `services.md`
+- [x] Generar `component-dependency.md`
+- [x] Generar el consolidado `application-design.md`
+- [x] Validar completitud y consistencia (cada FR asignado a un componente; sin ciclos de dependencia)
 
 ## Decisiones ya resueltas por el contexto (sin pregunta)
 
@@ -39,7 +39,7 @@ A) Una app Django por dominio: `contracts`, `alerts`, `omnichannel`, `widgets` y
 B) Todo dentro de `apps/integrations` (menos apps, más acoplamiento)
 C) Other (please describe after [Answer]: tag below)
 
-[Answer]: 
+[Answer]: A (recomendada — "todas las recomendadas")
 
 ## Question 2
 ¿Cómo se comunican los módulos (p. ej., un contrato fallido debe generar una alerta y un mensaje entrante de WhatsApp debe crear una conversación)?
@@ -49,7 +49,7 @@ B) Señales de Django (`post_save` o señales propias) entre módulos
 C) Bus de eventos interno propio (publish/subscribe en memoria más Celery)
 D) Other (please describe after [Answer]: tag below)
 
-[Answer]: 
+[Answer]: A (recomendada — "todas las recomendadas")
 
 ## Question 3
 ¿Dónde se sirve la página que va dentro del iframe (la que necesita `frame-ancestors` por clave)?
@@ -58,7 +58,7 @@ A) Django sirve una página mínima en `/embed/frame/<public_key>/`, con la cabe
 B) nginx sirve el widget y consulta la configuración por `auth_request` para fijar la CSP (más complejo y no se puede probar en local sin Docker)
 C) Other (please describe after [Answer]: tag below)
 
-[Answer]: 
+[Answer]: A (recomendada — "todas las recomendadas")
 
 ## Question 4
 ¿Qué librerías usa la consola para rutas y estado de servidor (presupuesto ≤ 250 KB gzip)?
@@ -67,7 +67,7 @@ A) `react-router-dom` v6 (rutas y lazy loading) más `@tanstack/react-query` v5 
 B) Router propio mínimo (hash) más un hook de caché propio (0 KB extra, más código que mantener)
 C) Other (please describe after [Answer]: tag below)
 
-[Answer]: 
+[Answer]: A (recomendada — "todas las recomendadas")
 
 ## Question 5
 ¿Cómo se construye el estilo futurista de la consola?
@@ -77,7 +77,7 @@ B) Tailwind CSS más componentes propios
 C) Una librería de componentes (Mantine, Chakra, etc.); indica cuál
 D) Other (please describe after [Answer]: tag below)
 
-[Answer]: 
+[Answer]: A (recomendada — "todas las recomendadas")
 
 ## Question 6
 ¿Con qué se dibujan las gráficas del dashboard (series temporales, barras y KPIs)?
@@ -87,7 +87,7 @@ B) `uPlot` (~45 KB, muy rápido con miles de puntos)
 C) `Recharts` (~100 KB, más funciones y más peso)
 D) Other (please describe after [Answer]: tag below)
 
-[Answer]: 
+[Answer]: A (recomendada — "todas las recomendadas")
 
 ## Question 7
 ¿Cómo se virtualizan las listas largas (conversaciones, alertas, validaciones)?
@@ -96,7 +96,7 @@ A) Hook propio de ventana fija (`useVirtualList`, altura de fila constante; unas
 B) `@tanstack/react-virtual` (~5 KB; admite alturas variables)
 C) Other (please describe after [Answer]: tag below)
 
-[Answer]: 
+[Answer]: A (recomendada — "todas las recomendadas")
 
 ## Question 8
 ¿Cómo se procesan los pedidos entrantes en Celery?
@@ -105,7 +105,7 @@ A) Una tarea `process_inbound(request_id)` que despacha a un procesador por `typ
 B) Una tarea por tipo, encolada directamente desde la vista
 C) Other (please describe after [Answer]: tag below)
 
-[Answer]: 
+[Answer]: A (recomendada — "todas las recomendadas")
 
 ## Question 9
 ¿Qué cola de Celery usan las tareas nuevas?
@@ -114,4 +114,4 @@ A) Colas separadas: `ingest` (pedidos entrantes y canales), `callbacks` (salient
 B) La cola por defecto para todo
 C) Other (please describe after [Answer]: tag below)
 
-[Answer]: 
+[Answer]: A (recomendada — "todas las recomendadas")
