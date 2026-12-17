@@ -431,3 +431,11 @@ Necesito que me desarrrolles proceso de endpoints y una documentacion para poder
 **Context**: AMENDMENT-1 — CONSTRUCTION U1 / Functional Design. Commit + push previo.
 
 ---
+
+## Amendment 1 — U1 Functional Design: aprobado
+**Timestamp**: 2026-12-17T02:27:40Z
+**User Input**: "CONFIRMAR"
+**AI Response**: "Diseño funcional de U1 aprobado. Inicia NFR Requirements (globales del amendment): plan con 4 preguntas en bfi-docs/construction/plans/u1-plataforma-integracion-nfr-requirements-plan.md."
+**Context**: AMENDMENT-1 — CONSTRUCTION U1 / Functional Design → NFR Requirements
+
+---

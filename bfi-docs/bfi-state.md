@@ -14,7 +14,7 @@
 - **Project**: wuala-support
 - **Project Type**: Brownfield
 - **Start Date**: 2026-12-16T21:16:28Z
-- **Current Stage**: AMENDMENT-1 — CONSTRUCTION U1 Functional Design (puerta de aprobación)
+- **Current Stage**: AMENDMENT-1 — CONSTRUCTION U1 NFR Requirements (preguntas pendientes)
 
 ## Workspace State
 - **Existing Code**: Yes
