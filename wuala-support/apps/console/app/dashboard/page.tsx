@@ -936,9 +936,8 @@ function ViewClientes() {
    VIEW 3 · CONVERSACIONES — Chat en tiempo real + datos reales del backend
 ══════════════════════════════════════════════════════════════════════════ */
 
-const WS_BASE = typeof window !== "undefined"
-  ? (window.location.hostname === "localhost" ? "ws://localhost:8000" : `wss://${window.location.hostname}`)
-  : "ws://localhost:8000";
+const BACKEND_BASE = process.env.NEXT_PUBLIC_BACKEND_API ?? "http://localhost:8000";
+const WS_BASE = BACKEND_BASE.replace(/^http/, "ws");
 
 const CONV_STATUS_COL: Record<string,string> = {
   bot:"#10B981",human:"#10B981",open:"#10B981",assigned:"#0E7490",
@@ -1239,12 +1238,19 @@ function ViewConversaciones() {
 
           <div style={{padding:"10px 12px",borderTop:"1px solid var(--border)",display:"flex",flexDirection:"column",gap:5}}>
             <div style={{fontSize:9,color:"var(--text-4)",textTransform:"uppercase",letterSpacing:0.5,marginBottom:2}}>Acciones</div>
-            {[
-              {label:"Asignar agente",        col:"var(--accent)"},
-              {label:"Marcar como resuelto",   col:"#10B981"},
-              {label:"Ver historial completo", col:"#8B5CF6"},
-            ].map(a=>(
-              <button key={a.label} style={{
+            {([
+              {label:"Asignar a mí",          col:"var(--accent)", action:()=>{
+                wsRef.current?.send(JSON.stringify({type:"conversation.accept",conversation_id:selId}));
+              }},
+              {label:"Marcar como resuelto",   col:"#10B981", action:()=>{
+                if(!confirm("¿Marcar esta conversación como resuelta?")) return;
+                wsRef.current?.send(JSON.stringify({type:"conversation.resolve",conversation_id:selId}));
+              }},
+              {label:"Ver historial completo", col:"#8B5CF6", action:()=>{
+                window.open(`${BACKEND_BASE}/api/conversations/${selId}/`,"_blank");
+              }},
+            ] as {label:string;col:string;action:()=>void}[]).map(a=>(
+              <button key={a.label} onClick={()=>a.action()} style={{
                 padding:"7px 10px",borderRadius:7,border:`1px solid ${a.col}30`,
                 background:`${a.col}10`,color:a.col,cursor:"pointer",fontFamily:"inherit",
                 fontSize:10,fontWeight:600,textAlign:"left",transition:"background 0.15s",
