@@ -55,13 +55,11 @@ export function wsUrl(
   params: Record<string, string | number>,
   loc: Pick<Location, "protocol" | "host"> = location,
 ): string {
-  const env = (import.meta as unknown as { env?: Record<string, string> }).env ?? {};
-  const base: string = env.VITE_WS_URL || `${loc.protocol === "https:" ? "wss" : "ws"}://${loc.host}`;
+  const base = import.meta.env.VITE_WS_URL || `${loc.protocol === "https:" ? "wss" : "ws"}://${loc.host}`;
   const qs = new URLSearchParams(Object.entries(params).map(([k, v]) => [k, String(v)]));
   return `${base}${path}?${qs}`;
 }
 
 export function apiUrl(path: string): string {
-  const env = (import.meta as unknown as { env?: Record<string, string> }).env ?? {};
-  return `${env.VITE_API_URL || ""}${path}`;
+  return `${import.meta.env.VITE_API_URL || ""}${path}`;
 }
