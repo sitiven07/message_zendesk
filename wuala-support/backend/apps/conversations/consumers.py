@@ -215,11 +215,45 @@ class CustomerConsumer(BaseConsumer):
 
     def _run_triage(self, text: str) -> None:
         """Si la conversación está en modo bot, ejecuta el triaje y publica la respuesta."""
-        from apps.conversations.services import triage_process
+        import httpx
+        from apps.integrations import services as integrations
 
         conv = Conversation.objects.filter(pk=self.conversation_id).first()
         if conv is None or conv.status != Conversation.Status.BOT:
             return
+
+        # --- Triage externo (servicio RAG/IA) si está configurado ---
+        if integrations.external_triage.is_enabled():
+            try:
+                sender = ""
+                if conv.customer:
+                    sender = getattr(conv.customer, "name", "") or ""
+                data = integrations.external_triage.inbound(
+                    message=text,
+                    conversation_id=conv.id,
+                    sender_name=sender,
+                )
+                reply = data.get("reply") or "Un momento, estamos revisando tu consulta."
+                escalated = bool(data.get("escalated", False))
+            except httpx.HTTPError as exc:
+                log.warning("external_triage.inbound falló: %s — usando triage local", exc)
+                escalated = False
+                reply = None
+
+            if reply:
+                services.post_bot_message(conv, reply)
+            if escalated:
+                from django.db import transaction
+
+                with transaction.atomic():
+                    fresh = Conversation.objects.select_for_update().get(pk=conv.id)
+                    if fresh.bot_state != "human":
+                        services.escalate(fresh, reason="Bot IA: escalado a agente humano")
+            return
+
+        # --- Triage local (fallback) ---
+        from apps.conversations.services import triage_process
+
         result = triage_process(text, conv.context or {}, conversation_id=conv.id)
         if result.updated_context is not None:
             new_ctx = {**(conv.context or {}), **result.updated_context}

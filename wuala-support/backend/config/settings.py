@@ -326,6 +326,14 @@ INTEGRATIONS = {
     "CB_COOLDOWN_SECONDS": float(env("INTEGRATIONS_CB_COOLDOWN_SECONDS", "30")),
 }
 
+# --- Triage externo (servicio RAG/IA de Cristian) --------------------------------
+EXTERNAL_TRIAGE = {
+    "URL": env("EXTERNAL_TRIAGE_URL", ""),    # e.g. http://192.168.8.231:8005
+    "TOKEN": env("EXTERNAL_TRIAGE_TOKEN", ""),
+    "CHANNEL_ID": int(env("EXTERNAL_TRIAGE_CHANNEL_ID", "1")),
+    "TIMEOUT": float(env("EXTERNAL_TRIAGE_TIMEOUT", "15")),
+}
+
 # --- Plataforma de integración (amendment-1, U1) --------------------------------
 # Clave de cifrado de secretos de firma (Fernet, base64 de 32 bytes). Lista separada
 # por comas para rotar (la primera cifra; todas descifran). Obligatoria fuera de local.

@@ -6,6 +6,7 @@ from apps.accounts.models import Agent
 from apps.conversations import services
 from apps.conversations.dispatch import safe_delay
 from apps.conversations.services import ServiceError
+from apps.integrations import external_triage  # noqa: F401 — re-exportado como fachada AGATE-15
 from apps.integrations import wuala_client  # noqa: F401 — re-exportado como fachada AGATE-15
 
 from . import handlers

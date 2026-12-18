@@ -384,6 +384,7 @@ def post_agent_message(
 
 @transaction.atomic
 def resolve(conversation_id, agent: Agent) -> Conversation:
+    from apps.integrations import services as integrations
     from apps.knowledge import engine
 
     conv = get_conversation(conversation_id, lock=True)
@@ -397,12 +398,15 @@ def resolve(conversation_id, agent: Agent) -> Conversation:
     engine.ask_csat(conv)
     publish_conversation(conv)
     _after_commit_assign()  # liberó capacidad
+    transaction.on_commit(lambda: integrations.external_triage.closed(conv.id))
     return conv
 
 
 @transaction.atomic
 def close(conversation_id, agent: Agent) -> Conversation:
     """Cierra la conversación sin solicitar CSAT (duplicado, spam, prueba, etc.)."""
+    from apps.integrations import services as integrations
+
     conv = get_conversation(conversation_id, lock=True)
     _check_can_act(agent, conv)
     if not conv.is_open:
@@ -413,6 +417,7 @@ def close(conversation_id, agent: Agent) -> Conversation:
     post_system_message(conv, "Conversación cerrada")
     publish_conversation(conv)
     _after_commit_assign()
+    transaction.on_commit(lambda: integrations.external_triage.closed(conv.id))
     return conv
 
 
