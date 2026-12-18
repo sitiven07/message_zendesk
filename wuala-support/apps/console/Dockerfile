@@ -5,7 +5,8 @@ COPY package.json package-lock.json ./
 COPY packages ./packages
 COPY apps/console ./apps/console
 RUN npm install --workspace @wuala/console --include-workspace-root
-RUN npm run build -w @wuala/console
+ARG BACKEND_URL=http://backend:8000
+RUN BACKEND_URL=$BACKEND_URL npm run build -w @wuala/console
 
 FROM node:22.12-alpine
 WORKDIR /app
