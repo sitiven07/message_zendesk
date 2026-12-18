@@ -55,11 +55,13 @@ export function wsUrl(
   params: Record<string, string | number>,
   loc: Pick<Location, "protocol" | "host"> = location,
 ): string {
+  // @ts-ignore -- import.meta.env es Vite; Next.js/tsc no lo tipan
   const base = import.meta.env.VITE_WS_URL || `${loc.protocol === "https:" ? "wss" : "ws"}://${loc.host}`;
   const qs = new URLSearchParams(Object.entries(params).map(([k, v]) => [k, String(v)]));
   return `${base}${path}?${qs}`;
 }
 
 export function apiUrl(path: string): string {
+  // @ts-ignore -- import.meta.env es Vite; Next.js/tsc no lo tipan
   return `${import.meta.env.VITE_API_URL || ""}${path}`;
 }
