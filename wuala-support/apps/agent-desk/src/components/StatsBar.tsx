@@ -40,7 +40,13 @@ export function StatsBar() {
   return (
     <header className="topbar">
       <div className="brand">
-        <span>W</span> Wuala Support
+        <span>
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+            <path d="M2 10 Q5 4 8 8 Q11 12 14 6" stroke="#fff" strokeWidth="2" strokeLinecap="round" fill="none"/>
+            <circle cx="14" cy="6" r="2" fill="#22d3ee"/>
+          </svg>
+        </span>
+        ihungo channel
       </div>
       <div className="kpis">
         <Kpi label="En cola" value={stats?.by_status.queued ?? 0} warn={(stats?.by_status.queued ?? 0) > 5} />

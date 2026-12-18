@@ -19,3 +19,7 @@ htmlcov/
 .hypothesis/
 .ruff_cache/
 sbom*.json
+
+# Next.js build output
+.next/
+apps/console/tsconfig.tsbuildinfo

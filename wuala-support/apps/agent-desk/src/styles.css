@@ -1,6 +1,6 @@
 :root {
-  --brand: #13a35a;
-  --brand-dark: #0d7a43;
+  --brand: #0891b2;
+  --brand-dark: #0e7490;
   --ink: #17212b;
   --muted: #6b7785;
   --line: #e4e8ed;
@@ -308,7 +308,7 @@ pre {
   background: #f8fafb;
 }
 .item.selected {
-  background: #eef8f2;
+  background: #ecfeff;
   border-left-color: var(--brand);
 }
 .item.resolved {
@@ -339,7 +339,7 @@ pre {
   color: var(--danger);
 }
 .tag.ok {
-  background: #e4f5eb;
+  background: #cffafe;
   color: var(--brand-dark);
 }
 .badge {
@@ -403,7 +403,7 @@ pre {
 }
 .pill.assigned,
 .pill.executed {
-  background: #e4f5eb;
+  background: #cffafe;
   color: var(--brand-dark);
 }
 .pill.failed,
@@ -437,8 +437,8 @@ pre {
   border-bottom-left-radius: 3px;
 }
 .bubble.agent {
-  background: #e9f7ef;
-  border-color: #cbe9d7;
+  background: #e0f2fe;
+  border-color: #bae6fd;
   border-bottom-right-radius: 3px;
 }
 .bubble.bot {

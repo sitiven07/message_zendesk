@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Tienda Demo · Ihungo Channel — Página de prueba del widget</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <style>
+    /* ══ RESET ══════════════════════════════════════════════════════════════ */
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    :root{
+      --brand:#0E7490; --brand-light:#E0F2FE;
+      --orange:#F97316; --violet:#A78BFA; --amber:#FBBF24;
+      --bg:#F8FAFC; --surface:#FFFFFF; --surface2:#F1F5F9;
+      --text-1:#0F172A; --text-2:#334155; --text-3:#64748B; --text-4:#94A3B8;
+      --border:#E2E8F0; --radius:12px;
+      --shadow:0 1px 3px rgba(0,0,0,.08),0 4px 16px rgba(0,0,0,.04);
+      --shadow-lg:0 8px 32px rgba(0,0,0,.12);
+    }
+    body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:var(--bg);color:var(--text-1);line-height:1.6;min-height:100vh}
+
+    /* ══ PANEL DE PRUEBA (fijo, top) ═════════════════════════════════════════ */
+    #test-panel{
+      position:sticky;top:0;z-index:99999;
+      background:linear-gradient(135deg,#0A1628 0%,#0E7490 100%);
+      color:#fff;padding:0 24px;font-size:13px;
+      display:flex;align-items:center;gap:16px;flex-wrap:wrap;
+      border-bottom:2px solid rgba(255,255,255,0.12);
+      min-height:52px;
+    }
+    #test-panel .tp-logo{font-weight:800;font-size:14px;letter-spacing:-0.3px;white-space:nowrap;flex-shrink:0}
+    #test-panel .tp-logo span{color:#22D3EE}
+    #test-panel .tp-sep{width:1px;height:28px;background:rgba(255,255,255,0.18);flex-shrink:0}
+    #test-panel label{font-size:11px;color:rgba(255,255,255,0.65);white-space:nowrap}
+    #test-panel input{
+      background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);
+      color:#fff;border-radius:6px;padding:5px 10px;font-size:12px;font-family:inherit;
+      width:220px;outline:none;transition:border-color .2s;
+    }
+    #test-panel input:focus{border-color:rgba(255,255,255,0.5)}
+    #test-panel input::placeholder{color:rgba(255,255,255,0.4)}
+    #test-panel .tp-btn{
+      display:inline-flex;align-items:center;gap:6px;
+      padding:7px 16px;border-radius:8px;border:none;cursor:pointer;
+      font-size:12px;font-weight:600;font-family:inherit;
+      transition:all .15s;white-space:nowrap;
+    }
+    .btn-primary{background:#22D3EE;color:#0A1628}
+    .btn-primary:hover{background:#67E8F9}
+    .btn-secondary{background:rgba(255,255,255,0.12);color:#fff;border:1px solid rgba(255,255,255,0.2)}
+    .btn-secondary:hover{background:rgba(255,255,255,0.2)}
+    #test-panel .tp-status{
+      display:flex;align-items:center;gap:6px;font-size:12px;
+      padding:5px 12px;border-radius:20px;background:rgba(255,255,255,0.08);
+      border:1px solid rgba(255,255,255,0.14);flex-shrink:0;margin-left:auto;
+    }
+    .status-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+    .dot-ok{background:#10B981;box-shadow:0 0 8px #10B981;animation:pulse 2s infinite}
+    .dot-err{background:#EF4444}
+    .dot-idle{background:#94A3B8}
+    @keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+
+    /* ══ INSTRUCCIONES COLAPSABLES ═══════════════════════════════════════════ */
+    #instructions{
+      background:rgba(255,255,255,0.08);border-top:1px solid rgba(255,255,255,0.1);
+      padding:12px 24px;font-size:12px;color:rgba(255,255,255,0.75);
+      display:none;line-height:1.8;
+    }
+    #instructions.show{display:block}
+    #instructions code{background:rgba(255,255,255,0.15);border-radius:4px;padding:1px 6px;font-size:11px;font-family:monospace}
+    #instructions ol{padding-left:20px;margin-top:4px}
+
+    /* ══ HEADER DEL SITIO DEMO ════════════════════════════════════════════════ */
+    .site-header{
+      background:var(--surface);border-bottom:1px solid var(--border);
+      padding:0 48px;height:68px;
+      display:flex;align-items:center;justify-content:space-between;
+      box-shadow:0 1px 4px rgba(0,0,0,.04);
+    }
+    .site-logo{font-weight:800;font-size:18px;letter-spacing:-0.5px;color:var(--text-1)}
+    .site-logo span{color:var(--brand)}
+    .site-nav{display:flex;gap:28px;align-items:center}
+    .site-nav a{text-decoration:none;color:var(--text-3);font-size:14px;font-weight:500;transition:color .15s}
+    .site-nav a:hover{color:var(--text-1)}
+    .site-nav a.active{color:var(--brand);font-weight:600}
+    .site-nav .nav-cta{
+      background:var(--brand);color:#fff;padding:9px 20px;border-radius:9px;
+      font-size:13px;font-weight:600;text-decoration:none;transition:opacity .15s;
+    }
+    .site-nav .nav-cta:hover{opacity:.88}
+
+    /* ══ HERO ════════════════════════════════════════════════════════════════ */
+    .hero{
+      background:linear-gradient(135deg,#F0F9FF 0%,#E0F2FE 50%,#F0FDF4 100%);
+      padding:80px 48px;display:grid;grid-template-columns:1fr 480px;
+      gap:48px;align-items:center;
+    }
+    .hero-eyebrow{
+      display:inline-flex;align-items:center;gap:8px;
+      background:#E0F2FE;color:var(--brand);border:1px solid #BAE6FD;
+      border-radius:20px;padding:4px 14px;font-size:12px;font-weight:600;
+      letter-spacing:.5px;text-transform:uppercase;margin-bottom:20px;
+    }
+    .hero h1{font-size:48px;font-weight:800;line-height:1.1;letter-spacing:-1.5px;margin-bottom:16px}
+    .hero h1 span{color:var(--brand)}
+    .hero p{font-size:17px;color:var(--text-2);margin-bottom:28px;max-width:480px;line-height:1.65}
+    .hero-actions{display:flex;gap:12px;flex-wrap:wrap}
+    .btn-hero-primary{
+      display:inline-flex;align-items:center;gap:8px;
+      padding:14px 28px;border-radius:12px;background:var(--brand);color:#fff;
+      font-size:15px;font-weight:700;text-decoration:none;border:none;cursor:pointer;
+      transition:all .15s;box-shadow:0 4px 16px rgba(14,116,144,.3);font-family:inherit;
+    }
+    .btn-hero-primary:hover{background:#0A5F74;transform:translateY(-1px)}
+    .btn-hero-secondary{
+      display:inline-flex;align-items:center;gap:8px;
+      padding:14px 28px;border-radius:12px;background:transparent;
+      color:var(--brand);font-size:15px;font-weight:700;text-decoration:none;
+      border:2px solid var(--brand);cursor:pointer;transition:all .15s;font-family:inherit;
+    }
+    .btn-hero-secondary:hover{background:#E0F2FE}
+    .hero-visual{
+      background:var(--surface);border-radius:20px;
+      box-shadow:var(--shadow-lg);overflow:hidden;border:1px solid var(--border);
+    }
+    .hero-img-header{
+      background:linear-gradient(135deg,var(--brand),#0891B2);
+      padding:16px 20px;display:flex;align-items:center;gap:10px;
+    }
+    .hero-img-dots{display:flex;gap:6px}
+    .hero-img-dots span{width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,0.4)}
+    .hero-img-dots span:first-child{background:rgba(255,255,255,0.75)}
+    .hero-img-title{color:#fff;font-size:12px;font-weight:600;opacity:.85;margin-left:8px}
+    .hero-img-body{padding:20px;display:flex;flex-direction:column;gap:12px;min-height:260px}
+    .chat-bubble-left,.chat-bubble-right{max-width:75%;padding:10px 14px;border-radius:12px;font-size:13px;line-height:1.5}
+    .chat-bubble-left{background:#F1F5F9;color:var(--text-1);border-radius:4px 12px 12px 12px;align-self:flex-start}
+    .chat-bubble-right{background:var(--brand);color:#fff;border-radius:12px 12px 4px 12px;align-self:flex-end}
+    .chat-bubble-time{font-size:10px;color:var(--text-4);margin-top:4px}
+    .hero-typing{display:flex;gap:4px;padding:10px 14px;background:#F1F5F9;border-radius:12px;width:fit-content}
+    .hero-typing span{width:6px;height:6px;border-radius:50%;background:var(--text-4);animation:blink 1.2s infinite}
+    .hero-typing span:nth-child(2){animation-delay:.2s}
+    .hero-typing span:nth-child(3){animation-delay:.4s}
+    @keyframes blink{0%,80%,100%{opacity:.3}40%{opacity:1}}
+    @keyframes slideUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+
+    /* ══ TRUST BAR ═══════════════════════════════════════════════════════════ */
+    .trust-bar{
+      border-top:1px solid var(--border);border-bottom:1px solid var(--border);
+      background:var(--surface);padding:20px 48px;
+      display:flex;align-items:center;gap:0;
+    }
+    .trust-label{font-size:12px;color:var(--text-4);font-weight:600;letter-spacing:.8px;text-transform:uppercase;white-space:nowrap;margin-right:28px}
+    .trust-logos{display:flex;gap:36px;align-items:center;flex-wrap:wrap}
+    .trust-logo{font-size:14px;font-weight:700;color:var(--text-3);letter-spacing:-0.3px;opacity:.7}
+
+    /* ══ FEATURES ════════════════════════════════════════════════════════════ */
+    .features{padding:80px 48px}
+    .section-label{font-size:12px;color:var(--brand);font-weight:700;letter-spacing:1.2px;text-transform:uppercase;margin-bottom:12px;text-align:center}
+    .section-title{font-size:36px;font-weight:800;letter-spacing:-0.8px;text-align:center;margin-bottom:12px}
+    .section-sub{font-size:16px;color:var(--text-3);text-align:center;max-width:560px;margin:0 auto 48px}
+    .feature-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+    .feature-card{
+      background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+      padding:28px;transition:box-shadow .2s,transform .2s;
+    }
+    .feature-card:hover{box-shadow:var(--shadow-lg);transform:translateY(-2px)}
+    .feature-icon{
+      width:48px;height:48px;border-radius:12px;
+      display:flex;align-items:center;justify-content:center;font-size:22px;
+      margin-bottom:16px;
+    }
+    .feature-card h3{font-size:16px;font-weight:700;margin-bottom:8px}
+    .feature-card p{font-size:14px;color:var(--text-3);line-height:1.6}
+
+    /* ══ PRODUCTS ════════════════════════════════════════════════════════════ */
+    .products{background:var(--surface2);padding:80px 48px}
+    .product-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;margin-top:48px}
+    .product-card{
+      background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+      overflow:hidden;transition:box-shadow .2s,transform .2s;cursor:pointer;
+    }
+    .product-card:hover{box-shadow:var(--shadow-lg);transform:translateY(-3px)}
+    .product-img{
+      aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;
+      font-size:52px;
+    }
+    .product-info{padding:16px 18px}
+    .product-info h4{font-size:14px;font-weight:600;margin-bottom:4px}
+    .product-info .price{font-size:18px;font-weight:800;color:var(--brand)}
+    .product-info .price-sub{font-size:12px;color:var(--text-4);margin-left:4px}
+    .product-info .stars{color:#F59E0B;font-size:12px;margin-bottom:4px}
+    .btn-product{
+      display:block;text-align:center;padding:9px;background:var(--brand);color:#fff;
+      font-size:13px;font-weight:600;border:none;cursor:pointer;width:100%;
+      font-family:inherit;transition:opacity .15s;
+    }
+    .btn-product:hover{opacity:.88}
+
+    /* ══ TESTIMONIALS ════════════════════════════════════════════════════════ */
+    .testimonials{padding:80px 48px}
+    .testimonial-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:48px}
+    .testimonial-card{
+      background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+      padding:28px;position:relative;
+    }
+    .testimonial-card::before{content:'"';font-size:64px;color:var(--brand);opacity:.15;position:absolute;top:16px;left:20px;line-height:1;font-family:Georgia,serif}
+    .testimonial-stars{color:#F59E0B;font-size:14px;margin-bottom:16px}
+    .testimonial-text{font-size:14px;color:var(--text-2);line-height:1.7;margin-bottom:20px;position:relative;z-index:1}
+    .testimonial-author{display:flex;align-items:center;gap:12px}
+    .testimonial-avatar{
+      width:40px;height:40px;border-radius:50%;
+      display:flex;align-items:center;justify-content:center;
+      font-size:16px;font-weight:700;color:#fff;flex-shrink:0;
+    }
+    .testimonial-author h5{font-size:13px;font-weight:700}
+    .testimonial-author p{font-size:12px;color:var(--text-4)}
+
+    /* ══ CTA SECTION ═════════════════════════════════════════════════════════ */
+    .cta-section{
+      background:linear-gradient(135deg,var(--brand) 0%,#0891B2 100%);
+      padding:80px 48px;text-align:center;
+    }
+    .cta-section h2{font-size:38px;font-weight:800;color:#fff;letter-spacing:-0.8px;margin-bottom:16px}
+    .cta-section p{font-size:17px;color:rgba(255,255,255,0.82);max-width:520px;margin:0 auto 32px}
+    .cta-actions{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
+    .btn-cta-white{
+      display:inline-flex;align-items:center;gap:8px;
+      padding:14px 28px;border-radius:12px;background:#fff;color:var(--brand);
+      font-size:15px;font-weight:700;border:none;cursor:pointer;font-family:inherit;
+      transition:all .15s;box-shadow:0 4px 16px rgba(0,0,0,.2);
+    }
+    .btn-cta-white:hover{transform:translateY(-1px)}
+    .btn-cta-outline{
+      display:inline-flex;align-items:center;gap:8px;
+      padding:14px 28px;border-radius:12px;background:transparent;color:#fff;
+      font-size:15px;font-weight:700;border:2px solid rgba(255,255,255,0.5);
+      cursor:pointer;font-family:inherit;transition:all .15s;
+    }
+    .btn-cta-outline:hover{background:rgba(255,255,255,0.12)}
+
+    /* ══ FOOTER ══════════════════════════════════════════════════════════════ */
+    .site-footer{
+      background:#0A1628;color:rgba(255,255,255,0.65);
+      padding:48px 48px 28px;
+      display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:40px;
+    }
+    .footer-brand{font-size:18px;font-weight:800;color:#fff;margin-bottom:12px}
+    .footer-brand span{color:#22D3EE}
+    .footer-desc{font-size:13px;line-height:1.65;max-width:280px}
+    .footer-col h4{font-size:12px;font-weight:700;color:#fff;letter-spacing:.8px;text-transform:uppercase;margin-bottom:14px}
+    .footer-col ul{list-style:none}
+    .footer-col ul li{font-size:13px;padding:3px 0}
+    .footer-col ul li a{color:rgba(255,255,255,0.5);text-decoration:none;transition:color .15s}
+    .footer-col ul li a:hover{color:#fff}
+    .footer-bottom{
+      grid-column:1/-1;border-top:1px solid rgba(255,255,255,0.08);
+      padding-top:20px;display:flex;justify-content:space-between;align-items:center;
+      font-size:12px;
+    }
+    .footer-badges{display:flex;gap:12px}
+    .footer-badge{
+      padding:4px 12px;border-radius:20px;border:1px solid rgba(255,255,255,0.15);
+      font-size:11px;color:rgba(255,255,255,0.5);
+    }
+
+    /* ══ TOAST ════════════════════════════════════════════════════════════════ */
+    #toast{
+      position:fixed;bottom:112px;right:28px;z-index:999998;
+      background:#0A1628;color:#fff;padding:12px 20px;border-radius:12px;
+      font-size:13px;font-weight:500;border-left:3px solid #22D3EE;
+      box-shadow:var(--shadow-lg);opacity:0;transform:translateY(16px);
+      transition:opacity .3s,transform .3s;pointer-events:none;max-width:300px;
+    }
+    #toast.show{opacity:1;transform:translateY(0)}
+
+    @media(max-width:900px){
+      .hero{grid-template-columns:1fr;padding:48px 24px}
+      .hero h1{font-size:32px}
+      .hero-visual{display:none}
+      .feature-grid,.product-grid,.testimonial-grid{grid-template-columns:1fr}
+      .site-footer{grid-template-columns:1fr;padding:40px 24px 24px}
+      .features,.products,.testimonials,.cta-section{padding:48px 24px}
+      .trust-bar{padding:16px 24px;flex-wrap:wrap;gap:12px}
+      .site-header{padding:0 24px}
+      .footer-bottom{flex-direction:column;gap:12px;text-align:center}
+      #test-panel{padding:0 16px;gap:10px}
+      #test-panel input{width:160px}
+    }
+  </style>
+</head>
+<body>
+
+<!-- ══ PANEL DE PRUEBA (siempre visible arriba) ════════════════════════════ -->
+<div id="test-panel">
+  <div class="tp-logo">🧪 <span>Ihungo</span> Channel · TEST</div>
+  <div class="tp-sep"></div>
+  <div style="display:flex;border-radius:8px;overflow:hidden;border:1px solid rgba(255,255,255,0.22);flex-shrink:0">
+    <button id="btn-mode-direct" onclick="setMode('direct')" style="padding:5px 13px;border:none;cursor:pointer;font-size:11px;font-weight:700;font-family:inherit;background:#22D3EE;color:#0A1628;white-space:nowrap">⚡ Sin clave</button>
+    <button id="btn-mode-script" onclick="setMode('script')" style="padding:5px 13px;border:none;cursor:pointer;font-size:11px;font-weight:700;font-family:inherit;background:rgba(255,255,255,0.1);color:rgba(255,255,255,0.7);white-space:nowrap">📋 Con clave</button>
+  </div>
+  <div id="fields-direct" style="display:flex;align-items:center;gap:8px">
+    <label>Widget URL:</label>
+    <input id="inp-widget-url" type="text" value="http://localhost:3000/chat.html" style="width:230px" placeholder="http://localhost:3000/chat.html" spellcheck="false"/>
+  </div>
+  <div id="fields-script" style="display:none;align-items:center;gap:8px;flex-wrap:wrap">
+    <label>Widget Key:</label>
+    <input id="inp-key" type="text" placeholder="wk_abcdefghij123456" value="" spellcheck="false"/>
+  </div>
+  <div id="fields-backend" style="display:none;align-items:center;gap:8px">
+    <label>Backend:</label>
+    <input id="inp-backend" type="text" value="http://localhost:8000" style="width:170px"/>
+  </div>
+  <button class="tp-btn btn-primary" onclick="loadWidget()">▶ Abrir chat</button>
+  <button class="tp-btn btn-secondary" onclick="toggleInstructions()">? Ayuda</button>
+  <button class="tp-btn btn-secondary" onclick="openConsole()">↗ Panel agente</button>
+  <div class="tp-status" id="tp-status">
+    <span class="status-dot dot-idle" id="status-dot"></span>
+    <span id="status-text">Sin cargar</span>
+  </div>
+</div>
+
+<!-- ══ INSTRUCCIONES ═══════════════════════════════════════════════════════ -->
+<div id="instructions">
+  <strong style="color:#fff">⚡ Modo Sin clave — prueba local más rápida:</strong>
+  <ol>
+    <li>Arranca el sistema: <code>.\scripts\dev.ps1 run</code> → widget en <code>localhost:5173</code>, backend en <code>localhost:8000</code></li>
+    <li>La URL ya viene precargada. Haz clic en <strong>▶ Abrir chat</strong></li>
+    <li>El chat aparece abajo-derecha. ¡Escribe como cliente y envía!</li>
+    <li>Ve al <a href="http://localhost:3000/dashboard" style="color:#22D3EE">panel de agente</a> → <strong>Conversaciones</strong> — allí verás el mensaje llegando en tiempo real</li>
+  </ol>
+  <strong style="color:#fff;display:block;margin-top:10px">📋 Modo Con clave — flujo de producción:</strong>
+  <ol>
+    <li>Backend corriendo en puerto 8000</li>
+    <li>Obtén la Widget Key en el panel → sección <strong>Widget &amp; Iframe</strong></li>
+    <li>Pega la clave, haz clic en Abrir chat y el widget completo carga via embed.js</li>
+  </ol>
+  <div style="margin-top:8px;color:rgba(255,255,255,0.5)">URL de prueba: <code>http://localhost:3000/demo.html</code></div>
+</div>
+
+<!-- ══ SITIO WEB DEMO (tienda ficticia) ═══════════════════════════════════ -->
+
+<!-- Header -->
+<header class="site-header">
+  <div class="site-logo">Eco<span>Store</span></div>
+  <nav class="site-nav">
+    <a href="#" class="active">Inicio</a>
+    <a href="#productos">Productos</a>
+    <a href="#nosotros">Nosotros</a>
+    <a href="#blog">Blog</a>
+    <a href="#" class="nav-cta">Iniciar sesión</a>
+  </nav>
+</header>
+
+<!-- Hero -->
+<section class="hero">
+  <div class="hero-content">
+    <div class="hero-eyebrow">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      Nueva colección 2027
+    </div>
+    <h1>Productos<br/><span>sostenibles</span><br/>que inspiran</h1>
+    <p>Artículos de calidad premium con materiales reciclados y procesos certificados. Comprometidos con el planeta y contigo.</p>
+    <div class="hero-actions">
+      <button class="btn-hero-primary" onclick="triggerWidget()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        Hablar con soporte
+      </button>
+      <a href="#productos" class="btn-hero-secondary">
+        Ver productos
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      </a>
+    </div>
+    <div style="margin-top:28px;display:flex;gap:28px;flex-wrap:wrap">
+      <div>
+        <div style="font-size:24px;font-weight:800;color:#0E7490">12K+</div>
+        <div style="font-size:12px;color:#94A3B8">Clientes felices</div>
+      </div>
+      <div>
+        <div style="font-size:24px;font-weight:800;color:#0E7490">98%</div>
+        <div style="font-size:12px;color:#94A3B8">Satisfacción</div>
+      </div>
+      <div>
+        <div style="font-size:24px;font-weight:800;color:#0E7490">24h</div>
+        <div style="font-size:12px;color:#94A3B8">Respuesta soporte</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Visual chat preview (decorativo) -->
+  <div class="hero-visual">
+    <div class="hero-img-header">
+      <div class="hero-img-dots"><span></span><span></span><span></span></div>
+      <span class="hero-img-title">Soporte EcoStore · En línea</span>
+    </div>
+    <div class="hero-img-body">
+      <div>
+        <div class="chat-bubble-left">¡Hola! ¿En qué te puedo ayudar hoy? 👋</div>
+        <div class="chat-bubble-time" style="margin-left:4px">hace 2 min · Bot IA</div>
+      </div>
+      <div style="align-self:flex-end;text-align:right">
+        <div class="chat-bubble-right">Quiero saber el estado de mi pedido #4821</div>
+        <div class="chat-bubble-time" style="margin-right:4px">hace 1 min · Tú</div>
+      </div>
+      <div>
+        <div class="chat-bubble-left">Encontré tu pedido <strong>#4821</strong>. 📦 Está en tránsito — llegará el <strong>19 de dic.</strong> ¿Algo más?</div>
+        <div class="chat-bubble-time" style="margin-left:4px">ahora · Ana García</div>
+      </div>
+      <div>
+        <div class="hero-typing"><span></span><span></span><span></span></div>
+        <div class="chat-bubble-time" style="margin-left:4px;margin-top:4px">escribiendo…</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Trust bar -->
+<div class="trust-bar">
+  <div class="trust-label">Confían en nosotros</div>
+  <div class="trust-logos">
+    <div class="trust-logo">AgroFresh</div>
+    <div class="trust-logo">NaturPack</div>
+    <div class="trust-logo">VerdeCO</div>
+    <div class="trust-logo">BioCiudad</div>
+    <div class="trust-logo">PlanetaMkt</div>
+    <div class="trust-logo">EcoLogix</div>
+  </div>
+</div>
+
+<!-- Features -->
+<section class="features" id="nosotros">
+  <div class="section-label">Por qué elegirnos</div>
+  <h2 class="section-title">Calidad que cuida el planeta</h2>
+  <p class="section-sub">Cada producto pasa por controles estrictos de sostenibilidad antes de llegar a tus manos.</p>
+  <div class="feature-grid">
+    <div class="feature-card">
+      <div class="feature-icon" style="background:#E0F2FE">🌱</div>
+      <h3>100% Materiales reciclados</h3>
+      <p>Usamos exclusivamente insumos certificados por organizaciones ambientales internacionales.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon" style="background:#FEF3C7">⚡</div>
+      <h3>Envíos carbono neutro</h3>
+      <p>Compensamos 100% de las emisiones de cada despacho con proyectos de reforestación locales.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon" style="background:#EDE9FE">🔁</div>
+      <h3>Programa de devolución</h3>
+      <p>Envía tus productos usados y recibe descuentos en tu próxima compra. Economía circular real.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon" style="background:#D1FAE5">🛡️</div>
+      <h3>Garantía 2 años</h3>
+      <p>Respaldamos la durabilidad de cada artículo. Si falla, lo reparamos o reemplazamos sin costo.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon" style="background:#FEE2E2">💬</div>
+      <h3>Soporte 24/7</h3>
+      <p>Equipo de agentes reales más bot IA para responder tus preguntas en segundos, cualquier hora.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon" style="background:#E0F2FE">🏷️</div>
+      <h3>Precios justos</h3>
+      <p>Pagamos el precio justo a productores locales y te lo trasladamos sin intermediarios innecesarios.</p>
+    </div>
+  </div>
+</section>
+
+<!-- Products -->
+<section class="products" id="productos">
+  <div class="section-label">Catálogo destacado</div>
+  <h2 class="section-title">Bestsellers de la temporada</h2>
+  <p class="section-sub">Los favoritos de nuestra comunidad. Escogidos por calidad, precio y compromiso ambiental.</p>
+  <div class="product-grid">
+    <div class="product-card" onclick="triggerWidget()">
+      <div class="product-img" style="background:#F0FDF4">🧴</div>
+      <div class="product-info">
+        <div class="stars">★★★★★</div>
+        <h4>Kit Cuidado Natural</h4>
+        <div><span class="price">$89.900</span></div>
+        <div style="font-size:11px;color:#10B981;margin-top:4px;margin-bottom:10px">✓ En stock · Envío gratis</div>
+      </div>
+      <button class="btn-product" onclick="event.stopPropagation();triggerWidget()">Preguntar al soporte</button>
+    </div>
+    <div class="product-card" onclick="triggerWidget()">
+      <div class="product-img" style="background:#FEF3C7">🕯️</div>
+      <div class="product-info">
+        <div class="stars">★★★★☆</div>
+        <h4>Velas Aromáticas x3</h4>
+        <div><span class="price">$42.500</span></div>
+        <div style="font-size:11px;color:#10B981;margin-top:4px;margin-bottom:10px">✓ Últimas 8 unidades</div>
+      </div>
+      <button class="btn-product" onclick="event.stopPropagation();triggerWidget()">Preguntar al soporte</button>
+    </div>
+    <div class="product-card" onclick="triggerWidget()">
+      <div class="product-img" style="background:#EDE9FE">🧺</div>
+      <div class="product-info">
+        <div class="stars">★★★★★</div>
+        <h4>Canasta Mimbre Ecológica</h4>
+        <div><span class="price">$128.000</span></div>
+        <div style="font-size:11px;color:#F59E0B;margin-top:4px;margin-bottom:10px">⚡ 3 en camino</div>
+      </div>
+      <button class="btn-product" onclick="event.stopPropagation();triggerWidget()">Preguntar al soporte</button>
+    </div>
+    <div class="product-card" onclick="triggerWidget()">
+      <div class="product-img" style="background:#FEE2E2">🌿</div>
+      <div class="product-info">
+        <div class="stars">★★★★★</div>
+        <h4>Planta Suculenta Premium</h4>
+        <div><span class="price">$35.000</span></div>
+        <div style="font-size:11px;color:#10B981;margin-top:4px;margin-bottom:10px">✓ Entrega en 24h</div>
+      </div>
+      <button class="btn-product" onclick="event.stopPropagation();triggerWidget()">Preguntar al soporte</button>
+    </div>
+  </div>
+</section>
+
+<!-- Testimonials -->
+<section class="testimonials">
+  <div class="section-label">Lo que dicen</div>
+  <h2 class="section-title">Clientes que ya confían</h2>
+  <p class="section-sub">Miles de familias en Colombia eligen EcoStore por su compromiso real.</p>
+  <div class="testimonial-grid">
+    <div class="testimonial-card">
+      <div class="testimonial-stars">★★★★★</div>
+      <p class="testimonial-text">El soporte por chat fue increíble. En menos de 2 minutos me resolvieron el problema con mi pedido. ¡Y el bot fue muy inteligente!</p>
+      <div class="testimonial-author">
+        <div class="testimonial-avatar" style="background:#0E7490">MG</div>
+        <div><h5>María González</h5><p>Bogotá · Cliente desde 2025</p></div>
+      </div>
+    </div>
+    <div class="testimonial-card">
+      <div class="testimonial-stars">★★★★★</div>
+      <p class="testimonial-text">Nunca esperé más de 3 minutos para hablar con un agente real. Los productos llegaron antes de lo prometido. Excelente experiencia.</p>
+      <div class="testimonial-author">
+        <div class="testimonial-avatar" style="background:#F97316">CR</div>
+        <div><h5>Carlos Restrepo</h5><p>Medellín · Cliente VIP</p></div>
+      </div>
+    </div>
+    <div class="testimonial-card">
+      <div class="testimonial-stars">★★★★★</div>
+      <p class="testimonial-text">Me encanta que puedo chatear directamente desde la web sin descargar nada. El chat widget es rapidísimo y muy fácil de usar.</p>
+      <div class="testimonial-author">
+        <div class="testimonial-avatar" style="background:#A78BFA">LP</div>
+        <div><h5>Laura Pedraza</h5><p>Cali · Compradora recurrente</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta-section">
+  <h2>¿Tienes alguna duda?<br/>Estamos aquí para ti</h2>
+  <p>Nuestro equipo de soporte está disponible 24/7. También puedes hablar con nuestro asistente IA en segundos.</p>
+  <div class="cta-actions">
+    <button class="btn-cta-white" onclick="triggerWidget()">
+      💬 Iniciar chat ahora
+    </button>
+    <button class="btn-cta-outline">📧 Enviar email</button>
+  </div>
+</section>
+
+<!-- Footer -->
+<footer class="site-footer">
+  <div>
+    <div class="footer-brand">Eco<span>Store</span></div>
+    <p class="footer-desc">Tienda de productos sostenibles. Comprometidos con el planeta y con la mejor experiencia de compra.</p>
+    <div style="margin-top:16px;display:flex;gap:10px">
+      <span style="font-size:18px;cursor:pointer">📘</span>
+      <span style="font-size:18px;cursor:pointer">📸</span>
+      <span style="font-size:18px;cursor:pointer">🐦</span>
+    </div>
+  </div>
+  <div class="footer-col">
+    <h4>Tienda</h4>
+    <ul>
+      <li><a href="#">Productos</a></li>
+      <li><a href="#">Ofertas</a></li>
+      <li><a href="#">Novedades</a></li>
+      <li><a href="#">Colecciones</a></li>
+    </ul>
+  </div>
+  <div class="footer-col">
+    <h4>Soporte</h4>
+    <ul>
+      <li><a href="#" onclick="triggerWidget();return false">Chat en línea</a></li>
+      <li><a href="#">Estado del pedido</a></li>
+      <li><a href="#">Devoluciones</a></li>
+      <li><a href="#">FAQ</a></li>
+    </ul>
+  </div>
+  <div class="footer-col">
+    <h4>Empresa</h4>
+    <ul>
+      <li><a href="#">Nosotros</a></li>
+      <li><a href="#">Sostenibilidad</a></li>
+      <li><a href="#">Blog</a></li>
+      <li><a href="#">Trabaja con nosotros</a></li>
+    </ul>
+  </div>
+  <div class="footer-bottom">
+    <span>© 2027 EcoStore S.A.S. — Página de demostración para Ihungo Channel</span>
+    <div class="footer-badges">
+      <span class="footer-badge">🔒 SSL Seguro</span>
+      <span class="footer-badge">✓ Ihungo Channel</span>
+    </div>
+  </div>
+</footer>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<!-- ══ LÓGICA DEL PANEL DE PRUEBA ═════════════════════════════════════════ -->
+<script>
+  var currentMode = 'direct';
+  var widgetLoaded = false;
+  var currentScript = null;
+  var directContainer = null;
+  var directOpen = false;
+
+  /* ── Estado del panel ── */
+  function setStatus(state, msg) {
+    var dot = document.getElementById("status-dot");
+    var text = document.getElementById("status-text");
+    dot.className = "status-dot " + (state==="ok"?"dot-ok":state==="err"?"dot-err":"dot-idle");
+    text.textContent = msg;
+  }
+
+  function showToast(msg, duration) {
+    var t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    setTimeout(function(){ t.classList.remove("show"); }, duration||3500);
+  }
+
+  function toggleInstructions() {
+    document.getElementById("instructions").classList.toggle("show");
+  }
+
+  function openConsole() {
+    window.open("http://localhost:3000/dashboard", "_blank");
+  }
+
+  /* ── Cambio de modo ── */
+  function setMode(mode) {
+    currentMode = mode;
+    var isDirect = mode==='direct';
+    document.getElementById("fields-direct").style.display = isDirect ? "flex" : "none";
+    document.getElementById("fields-script").style.display = isDirect ? "none" : "flex";
+    document.getElementById("fields-backend").style.display = isDirect ? "none" : "flex";
+    document.getElementById("btn-mode-direct").style.background = isDirect ? "#22D3EE" : "rgba(255,255,255,0.1)";
+    document.getElementById("btn-mode-direct").style.color = isDirect ? "#0A1628" : "rgba(255,255,255,0.7)";
+    document.getElementById("btn-mode-script").style.background = isDirect ? "rgba(255,255,255,0.1)" : "#22D3EE";
+    document.getElementById("btn-mode-script").style.color = isDirect ? "rgba(255,255,255,0.7)" : "#0A1628";
+    // Limpiar widget anterior
+    if (directContainer) { directContainer.remove(); directContainer = null; directOpen = false; }
+    if (currentScript) { currentScript.remove(); currentScript = null; window.WualaSupport = undefined; }
+    widgetLoaded = false;
+    setStatus("idle", "Sin cargar");
+  }
+
+  /* ── Cargar widget (modo directo — sin clave) ── */
+  function loadDirectWidget() {
+    var url = (document.getElementById("inp-widget-url").value||"").trim().replace(/\/$/,"");
+    if (!url) { showToast("⚠️ Ingresa la URL del widget"); setStatus("err","Sin URL"); return; }
+
+    if (directContainer) { directContainer.remove(); directContainer = null; directOpen = false; }
+
+    setStatus("idle","Cargando…");
+
+    /* Contenedor flotante */
+    var wrap = document.createElement("div");
+    wrap.id = "direct-wrap";
+    wrap.style.cssText = "position:fixed;bottom:20px;right:20px;z-index:99998;display:flex;flex-direction:column;align-items:flex-end;gap:10px;animation:slideUp .3s ease";
+
+    /* iframe */
+    var fr = document.createElement("iframe");
+    fr.src = url;
+    fr.allow = "microphone;camera";
+    fr.style.cssText = "width:420px;height:640px;border:none;border-radius:18px;box-shadow:0 12px 48px rgba(0,0,0,0.28);display:block;background:#fff;overflow:hidden";
+    fr.onload = function(){
+      setStatus("ok","Chat listo ✓");
+      showToast("✅ Chat abierto — escribe como si fueras un cliente");
+      widgetLoaded = true;
+    };
+    fr.onerror = function(){
+      setStatus("err","No se pudo cargar");
+      showToast("❌ ¿Está corriendo el widget en "+url+"? Ejecuta: .\\scripts\\dev.ps1 run");
+    };
+
+    /* Barra de título del iframe */
+    var bar = document.createElement("div");
+    bar.style.cssText = "width:390px;background:#0A1628;border-radius:10px;padding:7px 12px;display:flex;justify-content:space-between;align-items:center;box-shadow:0 4px 16px rgba(0,0,0,0.3)";
+    bar.innerHTML = '<span style="font-size:11px;font-weight:600;color:#22D3EE;font-family:inherit">💬 Chat de soporte — cliente</span>'
+      + '<button onclick="closeDirectWidget()" style="background:#EF4444;border:none;color:#fff;border-radius:5px;padding:3px 10px;cursor:pointer;font-size:11px;font-weight:600;font-family:inherit">✕ Cerrar</button>';
+
+    wrap.appendChild(fr);
+    wrap.appendChild(bar);
+    document.body.appendChild(wrap);
+    directContainer = wrap;
+    directOpen = true;
+  }
+
+  function closeDirectWidget() {
+    if (directContainer) { directContainer.remove(); directContainer = null; directOpen = false; widgetLoaded = false; }
+    setStatus("idle","Sin cargar");
+  }
+
+  /* ── Cargar widget (modo script — con clave) ── */
+  function loadScriptWidget() {
+    var key = document.getElementById("inp-key").value.trim();
+    var backend = document.getElementById("inp-backend").value.trim().replace(/\/$/,"");
+    if (!key) { showToast("⚠️ Ingresa una Widget Key"); setStatus("err","Falta la key"); return; }
+    if (!/^wk_[a-z2-7]{16}$/.test(key)) { showToast("⚠️ Formato incorrecto (wk_ + 16 caracteres)"); setStatus("err","Key inválida"); return; }
+    if (currentScript) {
+      var old = document.querySelector("[data-wuala-support]");
+      if (old) old.remove();
+      window.removeEventListener("message", window._wsListener);
+      currentScript.remove(); currentScript = null; widgetLoaded = false; window.WualaSupport = undefined;
+    }
+    setStatus("idle","Cargando…");
+    var s = document.createElement("script");
+    s.src = backend+"/widget/embed.js";
+    s.setAttribute("data-widget",key);
+    s.setAttribute("async","");
+    s.onload = function(){ setStatus("ok","Widget activo"); showToast("✅ Widget cargado — botón azul abajo-derecha"); widgetLoaded=true; };
+    s.onerror = function(){ setStatus("err","Error al cargar"); showToast("❌ No se pudo cargar embed.js. ¿Backend en "+backend+"?"); };
+    document.head.appendChild(s); currentScript = s;
+    window._wsListener = function(e){ if(e.data&&e.data.source==="wuala-support"&&e.data.type==="ready") setStatus("ok","Widget conectado ✓"); };
+    window.addEventListener("message",window._wsListener);
+  }
+
+  /* ── Despacho ── */
+  function loadWidget() {
+    if (currentMode==='direct') loadDirectWidget(); else loadScriptWidget();
+  }
+
+  function triggerWidget() {
+    if (currentMode==='direct') {
+      if (directContainer) {
+        directOpen = !directOpen;
+        directContainer.style.display = directOpen ? "flex" : "none";
+      } else {
+        loadDirectWidget();
+      }
+    } else {
+      if (widgetLoaded && window.WualaSupport) { window.WualaSupport.open(); }
+      else { showToast("💡 Primero carga el widget (▶ Abrir chat)"); document.getElementById("test-panel").scrollIntoView({behavior:"smooth"}); }
+    }
+  }
+
+  /* Auto-cargar desde URL ?key=wk_...&backend=...&mode=script */
+  (function(){
+    var p = new URLSearchParams(location.search);
+    var mode = p.get("mode");
+    if (mode==="script") setMode("script");
+    var key = p.get("key");
+    var backend = p.get("backend");
+    if (key) {
+      setMode("script");
+      document.getElementById("inp-key").value = key;
+      if (backend) document.getElementById("inp-backend").value = backend;
+      setTimeout(loadWidget, 500);
+    }
+    var widgetUrl = p.get("widget");
+    if (widgetUrl && !key) {
+      document.getElementById("inp-widget-url").value = widgetUrl;
+      setTimeout(loadWidget, 500);
+    }
+  })();
+</script>
+
+</body>
+</html>

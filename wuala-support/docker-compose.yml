@@ -1,6 +1,7 @@
 # Stack completo:  cp .env.example .env && docker compose up --build
 #   Widget cliente   http://localhost:5173
 #   Panel agentes    http://localhost:5174   (usuarios demo: ana / carlos / laura · wuala1234)
+#   Ihungo Channel   http://localhost:5175   (mismo login)
 #   Admin Django     http://localhost:8000/admin   (admin / wuala1234)
 #   RabbitMQ UI      http://localhost:15672        (wuala / wuala)
 x-backend: &backend
@@ -71,6 +72,13 @@ services:
   agent-desk:
     build: { context: ., dockerfile: apps/agent-desk/Dockerfile }
     ports: ["5174:80"]
+    depends_on: [backend]
+
+  console:
+    build: { context: ., dockerfile: apps/console/Dockerfile }
+    ports: ["5175:3000"]
+    environment:
+      BACKEND_URL: "http://backend:8000"
     depends_on: [backend]
 
 volumes:
