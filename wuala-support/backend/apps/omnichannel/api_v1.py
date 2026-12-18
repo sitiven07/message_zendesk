@@ -5,6 +5,9 @@ API v1 del omnicanal (FR-07, SEC-A1-05).
 - Gestión (supervisores, JWT): /channels/ y /channels/{id}/. Nunca expone secretos:
   solo el NOMBRE de cada variable y si está presente (`*_present`).
 - Operación (agentes): GET /conversations/{id}/deliveries.
+- Webhook de triaje N1 (POST /triage/inbound/): recibe mensajes de agentes externos
+  (Chatwoot, N8N, Alpha State…), aplica triaje Nivel 1 y devuelve la respuesta del bot
+  o escala al agente humano cuando el cliente lo solicita.
 """
 
 from __future__ import annotations
@@ -13,12 +16,14 @@ import logging
 import time
 
 from django.core.exceptions import ValidationError as DjangoValidationError
+from django.db import transaction
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema, inline_serializer
 from rest_framework import generics, serializers, status
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
+from rest_framework.throttling import AnonRateThrottle
 from rest_framework.views import APIView
 
 from apps.accounts.permissions import IsAgent, IsSupervisor
@@ -180,3 +185,143 @@ class ConversationDeliveriesView(APIView):
 
         get_object_or_404(Conversation.objects.only("id"), pk=pk)
         return Response({"results": services.deliveries_for(pk)}, status=status.HTTP_200_OK)
+
+
+# ============================================================ triaje N1
+_triage_log = logging.getLogger("triage")
+
+
+class TriageWebhookView(APIView):
+    """
+    POST /api/v1/triage/inbound/
+
+    Webhook público para recibir mensajes de agentes externos (Chatwoot / N8N /
+    Alpha State / cualquier integración HTTP).  Aplica triaje de Nivel 1:
+      - Consulta de pedido, cancelación, cambio de franja → bot + Wuala API.
+      - Preguntas informativas → IA (Claude) o respuesta de base de conocimiento.
+      - Cliente insatisfecho o solicita humano → escalate() a la cola de agentes.
+
+    Payload esperado (application/json):
+    {
+      "conversation_id": 123,          // id interno de conversación (opcional si se usa external_id)
+      "external_id":     "wa:5730...", // id externo del hilo (opcional si se usa conversation_id)
+      "message":         "quiero cancelar mi pedido 3059927",
+      "sender_name":     "Juan",       // opcional, para abrir conversación si no existe
+      "sender_phone":    "+573001234", // opcional
+      "channel_id":      1             // opcional, id del Channel (omnicanal)
+    }
+
+    Respuesta:
+    {
+      "reply":     "✅ Tu pedido #3059927 ha sido cancelado...",
+      "escalated": false
+    }
+    """
+
+    authentication_classes: list = []
+    permission_classes = [AllowAny]
+    throttle_classes = [AnonRateThrottle]
+
+    @extend_schema(
+        tags=["triaje"],
+        summary="Webhook de triaje N1 — recibe mensajes de agentes externos",
+        request=inline_serializer(
+            "TriageInbound",
+            {
+                "conversation_id": serializers.IntegerField(required=False),
+                "external_id": serializers.CharField(required=False),
+                "message": serializers.CharField(),
+                "sender_name": serializers.CharField(required=False),
+                "sender_phone": serializers.CharField(required=False),
+                "channel_id": serializers.IntegerField(required=False),
+            },
+        ),
+        responses={
+            200: inline_serializer(
+                "TriageOutbound",
+                {"reply": serializers.CharField(), "escalated": serializers.BooleanField()},
+            )
+        },
+    )
+    def post(self, request):
+        from apps.conversations import services as conv_services
+        from apps.conversations.models import Conversation
+        from apps.conversations.services import triage_process as triage_process
+
+        text = (request.data.get("message") or "").strip()
+        if not text:
+            return Response(
+                {"error": {"code": "missing_message", "message": "El campo 'message' es obligatorio."}},
+                status=400,
+            )
+
+        conv_id = request.data.get("conversation_id")
+        external_id = (request.data.get("external_id") or "").strip()
+        sender_name = (request.data.get("sender_name") or "Cliente").strip()
+        sender_phone = (request.data.get("sender_phone") or "").strip()
+        channel_id = request.data.get("channel_id")
+
+        # Resolver conversación
+        conv: Conversation | None = None
+        if conv_id:
+            try:
+                conv = conv_services.get_conversation(conv_id)
+            except conv_services.ServiceError:
+                pass
+
+        if conv is None and external_id:
+            customer = conv_services.find_customer(external_id)
+            conv = conv_services.find_open_conversation(customer) if customer else None
+
+        if conv is None:
+            channel = None
+            if channel_id:
+                from .models import Channel as OmniChannel
+                channel = OmniChannel.objects.filter(pk=channel_id).first()
+
+            with transaction.atomic():
+                conv = conv_services.open_conversation(
+                    name=sender_name,
+                    phone=sender_phone,
+                    external_id=external_id or "",
+                    start_bot=False,
+                    channel=channel,
+                    external_thread_id=(external_id or "")[:64],
+                )
+
+        # Guardar mensaje del cliente
+        conv_services.post_customer_message(
+            conv.id,
+            body=text,
+            client_msg_id=f"triage:{hash(text + str(conv.id)) & 0xFFFFFF:06x}",
+        )
+
+        # Ejecutar triaje
+        try:
+            result = triage_process(text, conv.context or {}, conversation_id=conv.id)
+        except Exception:
+            _triage_log.exception("triage.process error conv=%s", conv.id)
+            return Response(
+                {"reply": "Un momento, estamos teniendo dificultades. Inténtalo en unos segundos.", "escalated": False}
+            )
+
+        # Persistir contexto actualizado
+        if result.updated_context is not None:
+            new_ctx = {**(conv.context or {}), **result.updated_context}
+            Conversation.objects.filter(pk=conv.id).update(context=new_ctx)
+
+        # Guardar respuesta del bot
+        conv_services.post_bot_message(conv, result.reply)
+
+        # Escalar si es necesario
+        if result.should_escalate:
+            with transaction.atomic():
+                fresh = conv_services.get_conversation(conv.id, lock=True)
+                if fresh.bot_state != "human":
+                    conv_services.escalate(
+                        fresh,
+                        reason=result.escalation_reason or "Triaje N1: escalado a humano",
+                    )
+            _triage_log.info("escalated conv=%s reason=%s", conv.id, result.escalation_reason)
+
+        return Response({"reply": result.reply, "escalated": result.should_escalate})

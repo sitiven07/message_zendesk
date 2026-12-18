@@ -43,6 +43,7 @@ urlpatterns = [
     path("contracts/<str:key>/validate", contracts.ContractValidateView.as_view(), name="v1-contract-validate"),
     path("contracts/<str:key>/execute", contracts.ContractExecuteView.as_view(), name="v1-contract-execute"),
     # U2: omnicanal
+    path("triage/inbound/", channels.TriageWebhookView.as_view(), name="v1-triage-inbound"),
     path("channels/", channels.ChannelListView.as_view(), name="v1-channels"),
     path("channels/<int:pk>/", channels.ChannelDetailView.as_view(), name="v1-channel"),
     path("channels/<str:kind>/webhook/", channels.ChannelWebhookView.as_view(), name="v1-channel-webhook"),

@@ -1,5 +1,6 @@
 import logging
 
+import httpx
 from django.conf import settings
 from django.db.models import Avg, Count, F, Q
 from django.utils import timezone
@@ -121,6 +122,50 @@ def widget_identify(request):
     data = {k: s.validated_data.get(k, "") for k in ("name", "email", "external_id")}
     customer = services.update_customer_identity(conv_id, **data)
     return Response({"name": customer.name, "verified": False})
+
+
+@api_view(["POST"])
+@permission_classes([AllowAny])
+@throttle_classes([WidgetThrottle])
+def anon_chat(request):
+    """Chat anónimo con IA real — sin sesión ni widget key (usado por chat.html)."""
+    text = (request.data.get("message") or "").strip()
+    if not text:
+        return Response({"error": "El campo 'message' es obligatorio."}, status=400)
+
+    cfg = settings.AI
+    if cfg["PROVIDER"] == "anthropic" and cfg["API_KEY"]:
+        try:
+            resp = httpx.post(
+                "https://api.anthropic.com/v1/messages",
+                headers={
+                    "x-api-key": cfg["API_KEY"],
+                    "anthropic-version": "2023-06-01",
+                    "content-type": "application/json",
+                },
+                json={
+                    "model": cfg["MODEL"],
+                    "max_tokens": 300,
+                    "system": (
+                        "Eres el asistente de soporte de Wuala / Ihungo Channel. "
+                        "Responde en español, en tono cercano y profesional, en máximo 80 palabras. "
+                        "Ayuda con preguntas de soporte, precios, pedidos, problemas técnicos y dudas generales. "
+                        "Si necesitas información específica de un pedido, pide el número de pedido."
+                    ),
+                    "messages": [{"role": "user", "content": text}],
+                },
+                timeout=httpx.Timeout(cfg.get("TIMEOUT", 20)),
+            )
+            if resp.status_code == 200:
+                reply = "".join(b.get("text", "") for b in resp.json().get("content", [])).strip()
+                if reply:
+                    return Response({"reply": reply})
+            else:
+                log.warning("anon_chat: Anthropic devolvió %s", resp.status_code)
+        except Exception:  # noqa: BLE001
+            log.exception("anon_chat: fallo al llamar a Anthropic")
+
+    return Response({"reply": "Un momento, tenemos una dificultad técnica. Por favor inténtalo de nuevo en unos segundos."})
 
 
 @api_view(["GET"])

@@ -1,10 +1,10 @@
 # BFI State
 
 ## Actualizaciones
-- **Última comprobación**: 2026-12-16T20:41:23Z
+- **Última comprobación**: 2026-12-17T17:30:00Z
 - **Versión instalada**: 0.34.0
-- **Última versión conocida en origen**: desconocida
-- **Resultado**: sin-conexión
+- **Última versión conocida en origen**: v0.35.0
+- **Resultado**: disponible v0.35.0
 
 ## Perfil de Usuario
 - **Nombre/Nickname**: Harold Sanchez

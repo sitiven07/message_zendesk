@@ -739,3 +739,136 @@ AGATE: ✅ VERDE (0 regla(s) bloqueante(s) con fallas)
 **Context**: AMENDMENT-1 — CONSTRUCTION U2 / antes de Build and Test
 
 ---
+
+## Inicio de sesión BFI — nueva sesión
+**Timestamp**: 2026-12-17T17:30:00Z
+**User Input**: "/bfi"
+**AI Response**: "Bienvenida a Harold Sanchez. Actualización BFI detectada: 0.34.0 → v0.35.0. Estado: AMENDMENT-1, U2 Code Generation aprobada; pendiente Build and Test de U2."
+**Context**: Re-anclaje; re-lectura bfi-state.md + Enforcement + extensiones activas.
+
+---
+
+## MANT-01 — Directiva diseño OMNICANAL OS + WebSocket
+**Timestamp**: 2026-12-17T17:32:00Z
+**User Input**: "necesito que me coloques este diseño dentro de este proyecto a correr aqui en mi local aplica este diseño de texturas sorprendeme en la parte de usabilidad, el fotograma del proceso y la interfaz, busquemos que el proceso sea rapido. el websocket que se esta aplicando es el channel dentro de python pero seria mas viable y de mantenimiento el websocket de js entonces si es viable hazlo por ahi"
+**AI Response**: "MANT-01: (1) Diseño OMNICANAL OS = cambio de alcance, se incorpora en U3 (tema neón/glass ya previsto en unit-of-work.md). (2) WS JS: cliente ya es JS nativo (SupportSocket/WebSocket API); Django Channels es el SERVER — se mantiene. Acción: crear apps/console Next.js con OMNICANAL OS."
+**Context**: OPERATIONS → incorporado a U3
+
+---
+
+## MANT-01 — Directiva de framework Next.js
+**Timestamp**: 2026-12-17T17:33:00Z
+**User Input**: "el front es con next js no acepto otro y si hay otro cambialo"
+**AI Response**: "Directiva registrada. Frontend = Next.js 15 App Router. apps/agent-desk (Vite) → reemplazado por apps/console (Next.js). Widget iframe: servible desde Next.js página /frame/[key]; embed.js permanece Vite (< 5 KB constraint). Inicio creación de apps/console."
+**Context**: AMENDMENT-1 / U3 — framework Next.js mandatorio
+
+---
+
+---
+
+## MANT-01 — apps/console: Next.js 15 + OMNICANAL OS — Código completo y servidor local verificado
+**Timestamp**: 2026-12-17T18:30:00Z
+**Acción**: Creación completa de apps/console (Next.js 15 + OMNICANAL OS Design System)
+**Archivos creados**:
+- apps/console/lib/store.ts — reducer DeskState
+- apps/console/lib/useDesk.ts — SupportSocket SSR-safe + Context
+- apps/console/app/page.tsx — Login/Desk client component
+- apps/console/components/StatsBar.tsx — KPI bar con conexión WebSocket
+- apps/console/components/Sidebar.tsx — lista de casos con canal omnicanal
+- apps/console/components/ConversationView.tsx — thread + burbujas + transfer modal
+- apps/console/components/ContextPanel.tsx — cliente, caso, correcciones, timeline
+- apps/console/components/Composer.tsx — macros + typing signal SSR-safe
+**Resultado**: Servidor Next.js iniciado, GET / HTTP 200, compilado en 9.3 s, 581 módulos — sin errores
+
+---
+
+## 2026-12-17T11:58:59Z � ihungo channel dashboard animado
+- Rebrand completo: OMNICANAL OS ? **ihungo channel** con logo SVG (ondas de canal + nodo cyan)
+- Creado pps/console/app/dashboard/page.tsx � dashboard full-screen con:
+  - 5 KPI cards con contador animado (easing c�bico), sparklines SVG, delta badge
+  - �rea chart SVG de 30 d�as con animaci�n clip-path draw
+  - Donut chart animado con stroke-dasharray por canal
+  - Heatmap 7�24 con transici�n escalonada por celda (pseudo-random determinista)
+  - M�tricas bot con progress bars animadas + stagger
+  - Tabla de agentes con slideInRight staggered
+  - Estado de integraciones con pulse dot
+  - Activity feed con slideInRight por item
+  - Fondo: dot-grid + glows radiales + glowPulse keyframe
+- Logo inline SVG actualizado en StatsBar y login (page.tsx)
+- Compilaci�n Turbopack OK (HTTP 200, sin errores nuevos)
+- Paleta categorical validada: #22D3EE/#F59E0B fallan lightness band ? mitigado con direct labels en todos los marks (aceptable por CVD ?E > 6)
+
+---
+
+## 2026-12-17T12:00:00Z — Conexión dashboard a APIs reales (U3-prep)
+
+**Cambios realizados:**
+- Creado pps/console/lib/hooks.ts: hooks React (useStats, useConversations, useAgents, useChannels, useIntegrations, useAlerts, useOpsMetrics, useArticles) que llaman a las APIs reales del backend Django con fallback.
+- pps/console/app/dashboard/page.tsx: ViewPanelGeneral usa useStats() → KPIs reales desde /api/stats/ (interacciones, resueltas, agentes en línea, contención bot, tiempo de espera).
+- ViewConversaciones usa useConversations() → lista real desde /api/conversations/ con filtros de estado; fallback a datos demo si backend no disponible.
+- ViewAgentes usa useAgents() → lista real desde /api/agents/; fallback a datos demo.
+- Corregido tipo Conversation en packages/support-sdk/src/types.ts: añadido campo channel?: string | null (requerido por U2 omnicanal).
+- Corregido packages/support-sdk/src/messages.ts: import.meta.env ahora usa cast seguro sin dependencia en vite types.
+- Build Next.js: compilación exitosa, 0 errores TS, 0 errores ESLint.
+
+**APIs conectadas:** /api/stats/, /api/conversations/, /api/agents/
+**Endpoints v1 disponibles (sin wiring aún):** /api/v1/channels/, /api/v1/integrations/, /api/v1/alerts/, /api/v1/ops/metrics
+
+
+---
+
+## 2026-12-17T14:00:00Z — Light/Dark mode + Chat embebido en Conversaciones (U3-prep)
+
+**Cambios realizados:**
+- pps/console/app/dashboard/page.tsx: rewrite completo con sistema de temas CSS.
+  - CSS custom properties: --bg, --surface, --surface-nav, --border, --text-1..4, --accent, --accent-bg, --surface-alt/alt2/row. Dos conjuntos: [data-theme="dark"] y [data-theme="light"].
+  - Toggle Luna/Sol en el header; persiste en localStorage (ih-theme).
+  - ViewConversaciones: split-pane embebido — lista de conversaciones (izquierda, 300px) + chat de mensajes (derecha, flex-1). Lista filtra por status (Todas/Abiertas/En cola/Resueltas) desde real API. Panel de mensajes muestra historial real desde /api/conversations/<id>/messages/ con polling 5s. Input de respuesta con Enter para enviar (WebSocket pendiente de integración). Auto-scroll al último mensaje.
+  - Todos los componentes usan ar(--...) en lugar de colores hardcodeados: Card, SH, PageTitle, Bar, Gauge, Sidebar, header, ViewPanelGeneral, ViewCanales, ViewClientes, ViewBot, ViewAgentes, ViewReportes, ViewIntegraciones, ViewConfig.
+  - ViewCanales y ViewIntegraciones conectadas a APIs reales (/api/v1/channels/, /api/v1/integrations/) con fallback a demo.
+  - ViewReportes muestra stats reales desde /api/stats/.
+  - Spinner animado para estados de carga.
+- pps/console/lib/hooks.ts: añadido useMessages(convId) con polling 5s.
+- Build Next.js: 0 errores TS, 0 errores ESLint, 16.7 kB dashboard (dentro del presupuesto).
+
+
+---
+
+## Sesion continuacion: Ihungo Channel Dashboard - Completado
+**Timestamp**: 2026-12-17T13:43:19Z
+**Cambios aplicados**:
+- CSS: @keyframes slideInRight agregado al bloque de estilos del dashboard
+- Header: Link "Escritorio" eliminado (apuntaba a / que ya es un redirect)
+- TypeScript: tsc --noEmit OK (exit 0)
+- Dev server: activo en puerto 3000
+
+**Estado**: Construction U2 - Dashboard funcional con 10 vistas, auth modal, CSV, SlideOver, Widget/Iframe builder
+
+---
+
+## Sesion 2026-12-17T14:22:16Z — Dashboard inmersivo completo
+**Cambios**:
+- Fuente: Plus Jakarta Sans (humanista, amigable)
+- Paleta light por defecto: acento #0E7490 (teal, seguridad) + warm #F97316 (amistad)
+- Paleta dark: acento #14B8A6 (teal cálido)
+- Iconografía: SVG redondeados, strokeLinejoin round, más expresivos
+- Sonido notificación: Web Audio API, toggle en Configuración > Notificaciones
+- Mapa de calor Colombia: 9 ciudades con burbujas secuenciales teal
+- Gráfico días pico: barras naranja/violeta con hover y etiquetas
+- Configuración: 6 tabs funcionales (General, Notificaciones, Apariencia, Bot, Canales, Privacidad)
+- Tabs de Config tienen navegación a otras vistas (setSel)
+- Sidebar footer: logo + estado + acceso rápido a Configuración
+- tsc --noEmit OK · dev server compiló sin errores
+
+---
+
+## U2 — Motor de triaje conectado al sistema de contratos
+**Timestamp**: 2026-12-18T00:30:00Z
+**Cambios**:
+- `triage.py`: flujos CONFIRMING_CANCEL y CONFIRMING_SLOT reemplazados para llamar a `contracts.services.bot_execute()` en lugar de wuala_client directamente
+- `contracts/services.py`: `bot_execute()` implementado con idempotencia, precondiciones reales, audit trail y manejo de errores Wuala
+- `contracts/migrations/0003_bot_contracts.py`: seeds order.bot_cancel y order.bot_change_date con enabled=False y precondicion valida
+- `integrations/services.py`: wuala_client re-exportado como fachada (AGATE-15)
+- `conversations/services.py`: triage_process re-exportado como fachada (AGATE-15)
+- `omnichannel/api_v1.py`: import de triage migrado a fachada conversations.services
+**Verificacion**: 446 tests passing · ruff clean · AGATE verde

@@ -312,6 +312,8 @@ INTEGRATIONS = {
     "WUALA_OPENAPI_SPEC": env("WUALA_OPENAPI_SPEC", ""),  # ruta o URL; vacío = spec incluido
     "WUALA_API_URL": env("WUALA_API_URL", ""),
     "WUALA_API_TOKEN": env("WUALA_API_TOKEN", ""),
+    "WUALA_USER": env("WUALA_USER", ""),
+    "WUALA_PASS": env("WUALA_PASS", ""),
     "HTTP_TIMEOUT": float(env("INTEGRATIONS_HTTP_TIMEOUT", "15")),
     # Rate limit saliente "N/s" (INT-OUT-01). Ajustar al límite publicado por Wuala.
     "WUALA_API_RATE": env("WUALA_API_RATE", "10/s"),

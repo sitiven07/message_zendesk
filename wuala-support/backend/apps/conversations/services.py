@@ -444,3 +444,6 @@ def set_agent_status(agent: Agent, status: str) -> Agent:
     if status == Agent.Status.ONLINE:
         _after_commit_assign()
     return agent
+
+# --- fachada triage (AGATE-15) ---
+from apps.conversations.triage import process as triage_process  # noqa: F401,E402

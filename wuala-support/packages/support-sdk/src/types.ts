@@ -41,6 +41,7 @@ export interface Conversation {
   queued_at?: string | null;
   assigned_at?: string | null;
   csat?: number | null;
+  channel?: string | null;
 }
 
 export interface TimelineEvent {

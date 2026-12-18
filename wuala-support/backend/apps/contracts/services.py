@@ -288,6 +288,138 @@ def budget() -> float:
     return float(settings.INTEGRATION_PLATFORM["CONTRACT_BUDGET_S"])
 
 
+# ============================================================ ejecución desde el bot (triaje N1)
+
+def bot_execute(
+    key: str,
+    data: dict,
+    *,
+    conversation_id: int,
+    idempotency_key: str,
+) -> tuple[bool, str]:
+    """
+    Ejecuta un contrato desde el bot después de que el cliente confirmó la acción.
+
+    Garantías (BFI):
+      - Idempotencia: la misma clave devuelve el resultado anterior sin volver a ejecutar.
+      - Una ejecución `running` jamás se repite (BR-EX-05).
+      - Las escrituras a Wuala son responsabilidad de wuala_client (con su propia clave).
+      - El resultado queda registrado en ContractValidation para auditoría.
+
+    Devuelve: (éxito: bool, mensaje para el cliente: str)
+    """
+    from apps.integrations.resilience import NotFound as WualaNotFound
+    from apps.integrations.services import wuala_client
+
+    # ---- idempotencia -------------------------------------------------------
+    existing = V.objects.select_related("contract").filter(idempotency_key=idempotency_key).first()
+    if existing is not None:
+        ex = existing.execution
+        if ex == V.Execution.EXECUTED:
+            return True, existing.contract.customer_message or "✅ Acción ya ejecutada."
+        if ex == V.Execution.RUNNING:
+            return False, "La acción ya está en proceso, espera un momento."
+        if ex == V.Execution.PENDING_APPROVAL:
+            return True, "Tu solicitud está esperando aprobación del equipo."
+        if ex == V.Execution.FAILED:
+            return False, existing.execution_result.get("error", "La acción falló.")
+        return False, "Estado desconocido, contacta a un agente."
+
+    contract = Contract.objects.filter(key=key).order_by("-version").first()
+    if contract is None:
+        log.error("bot_execute: contrato '%s' no existe", key)
+        return False, "Acción no disponible en este momento."
+    conv = conversations.get_conversation(conversation_id)
+
+    # ---- crear validación ---------------------------------------------------
+    try:
+        with transaction.atomic():
+            validation = ContractValidation.objects.create(
+                contract=contract,
+                origin=V.Origin.CONVERSATION,
+                conversation=conv,
+                input=data,
+                status=V.Status.PENDING,
+                idempotency_key=idempotency_key,
+            )
+    except IntegrityError:
+        return False, "La acción ya fue procesada."
+
+    # ---- consultar pedido para precondiciones -------------------------------
+    order_id = data.get("order_id", "")
+    try:
+        order_data = wuala_client.get_order(order_id) if order_id else {}
+    except WualaNotFound:
+        _apply(validation, Outcome("invalid", [{"code": "order.not_found", "message": "El pedido no existe."}], {}))
+        return False, "No encontré el pedido en Wuala. Verifica el número."
+    except Exception as exc:
+        _apply(validation, Outcome("error", [], {}, error_code="wuala_unavailable"))
+        log.warning("bot_execute lookup %s: %s", key, exc)
+        return False, "No pude conectarme a Wuala. Inténtalo en unos segundos."
+
+    # ---- precondiciones según el contrato -----------------------------------
+    name_state = str(order_data.get("name_state", "")).upper()
+    can_cancel = bool(order_data.get("cancel_order", False))
+
+    if key == "order.bot_cancel" and (name_state in ("ENTREGADO", "CANCELADO") or not can_cancel):
+        msg = "El pedido ya fue entregado o cancelado y no puede cancelarse."
+        _apply(validation, Outcome("invalid", [{"code": "order.not_cancellable", "message": msg}],
+                                  {"order": _jsonable(order_data)}))
+        return False, msg
+
+    # ---- marcar válido y guardar hechos -------------------------------------
+    facts = {"input": data, "order": _jsonable(order_data)}
+    validation.status = V.Status.VALID
+    validation.facts = facts
+    validation.save(update_fields=["status", "facts"])
+
+    # ---- requires_approval → proponer correction y escalar a agente ---------
+    if contract.requires_approval:
+        _propose(validation)
+        return True, (
+            f"Tu solicitud de *{contract.title.lower()}* fue enviada. "
+            "Un agente la revisará y te confirmamos pronto."
+        )
+
+    # ---- ejecución directa (running jamás se repite) ------------------------
+    if not _set_execution(validation.id, V.Execution.RUNNING, expect=V.Execution.NONE):
+        return False, "La acción ya está en proceso."
+
+    try:
+        if key == "order.bot_cancel":
+            reason_id = int(data.get("reason_id", 2))
+            description = str(data.get("description", "Cancelación solicitada por cliente vía chat"))
+            wuala_client.cancel_order(order_id, reason_id=reason_id, description=description)
+
+        elif key == "order.bot_change_date":
+            wuala_client.update_schedule(
+                order_id,
+                new_date=data["new_date"],
+                delivery_window=int(data.get("delivery_window", 7)),
+            )
+
+        _set_execution(validation.id, V.Execution.EXECUTED, {"status": "ok"}, expect=V.Execution.RUNNING)
+        conversations.post_internal_note(conv, f"✅ bot_execute {key} sobre pedido {order_id}")
+        return True, contract.customer_message or "✅ Acción completada."
+
+    except wuala_client.OrderNotCancellable:
+        msg = "El pedido ya fue finalizado y no puede operarse."
+        _set_execution(validation.id, V.Execution.FAILED, {"error": msg}, expect=V.Execution.RUNNING)
+        return False, msg
+    except Exception as exc:
+        msg = str(exc)[:200]
+        _set_execution(validation.id, V.Execution.FAILED, {"error": msg}, expect=V.Execution.RUNNING)
+        log.warning("bot_execute %s pedido=%s: %s", key, order_id, msg)
+        alerts.raise_alert(
+            "contract.execution_failed",
+            severity="warning",
+            source=f"contract:{key}",
+            message=f"bot_execute {key} falló: {msg}",
+            data={"order_id": order_id, "idempotency_key": idempotency_key},
+        )
+        return False, "No pude completar la acción. ¿Quieres que un agente lo gestione?"
+
+
 # ============================================================ retención (BR-RT-01)
 def purge(*, days: int | None = None, batch: int = 500, now=None) -> int:
     """Vacía `input`, `facts` y `execution_result` de validaciones antiguas, por lotes con update()."""
