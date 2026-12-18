@@ -11,7 +11,10 @@
   "scripts": {
     "dev:widget": "npm run dev -w @wuala/widget",
     "dev:desk": "npm run dev -w @wuala/agent-desk",
-    "build": "npm run build -w @wuala/widget && npm run build -w @wuala/agent-desk",
+    "dev:widget:lan": "npm run dev:lan -w @wuala/widget",
+    "dev:desk:lan": "npm run dev:lan -w @wuala/agent-desk",
+    "dev:console": "npm run dev -w @wuala/console",
+    "build": "npm run build -w @wuala/widget && npm run build -w @wuala/agent-desk && npm run build -w @wuala/console",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
