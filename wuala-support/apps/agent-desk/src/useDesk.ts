@@ -87,6 +87,7 @@ export function useDeskController() {
         socketRef.current?.send("typing", { conversation_id: id, is_typing: isTyping }),
       accept: (id: number) => socketRef.current!.request("conversation.accept", { conversation_id: id }),
       resolve: (id: number) => socketRef.current!.request("conversation.resolve", { conversation_id: id }),
+      close: (id: number) => socketRef.current!.request("conversation.close", { conversation_id: id }),
       transfer: (id: number, target: { to_agent_id?: number; to_level?: number }, note: string) =>
         socketRef.current!.request("conversation.transfer", { conversation_id: id, ...target, note }),
       approve: (correctionId: number) =>

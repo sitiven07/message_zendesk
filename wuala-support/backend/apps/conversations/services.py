@@ -401,6 +401,22 @@ def resolve(conversation_id, agent: Agent) -> Conversation:
 
 
 @transaction.atomic
+def close(conversation_id, agent: Agent) -> Conversation:
+    """Cierra la conversación sin solicitar CSAT (duplicado, spam, prueba, etc.)."""
+    conv = get_conversation(conversation_id, lock=True)
+    _check_can_act(agent, conv)
+    if not conv.is_open:
+        return conv
+    conv.status = Conversation.Status.CLOSED
+    conv.save(update_fields=["status", "updated_at"])
+    log_event(conv, "conversation.closed", by=agent.display_name)
+    post_system_message(conv, "Conversación cerrada")
+    publish_conversation(conv)
+    _after_commit_assign()
+    return conv
+
+
+@transaction.atomic
 def transfer(
     conversation_id, agent: Agent, *, to_agent_id: int | None = None, to_level: int | None = None, note: str = ""
 ) -> Conversation:

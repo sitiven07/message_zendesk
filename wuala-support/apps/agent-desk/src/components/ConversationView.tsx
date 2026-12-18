@@ -60,10 +60,18 @@ export function ConversationView() {
               <button className="btn" onClick={() => setTransferOpen(true)}>
                 Transferir
               </button>
+              <button className="btn danger" onClick={() => run(actions.close(id))}>
+                Cerrar
+              </button>
               <button className="btn success" onClick={() => run(actions.resolve(id))}>
                 Resolver
               </button>
             </>
+          )}
+          {conv.status === "bot" && state.me?.is_supervisor && (
+            <button className="btn danger" onClick={() => run(actions.close(id))}>
+              Cerrar
+            </button>
           )}
         </div>
       </header>

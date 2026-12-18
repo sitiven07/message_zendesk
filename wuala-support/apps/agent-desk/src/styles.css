@@ -80,6 +80,11 @@ pre {
   border-color: #1f7a4d;
   color: #fff;
 }
+.btn.danger {
+  background: #b91c1c;
+  border-color: #b91c1c;
+  color: #fff;
+}
 .btn.ghost {
   background: transparent;
 }

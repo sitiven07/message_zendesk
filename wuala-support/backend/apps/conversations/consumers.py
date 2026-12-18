@@ -14,7 +14,7 @@ Agente (panel)     ws/agent/?token=<jwt>
   conversation.subscribe {conversation_id, after?}   conversation.unsubscribe
   message.send {conversation_id, body, internal?, client_msg_id}
   typing {conversation_id, is_typing}
-  conversation.accept | conversation.resolve {conversation_id}
+  conversation.accept | conversation.resolve | conversation.close {conversation_id}
   conversation.transfer {conversation_id, to_agent_id? | to_level?, note?}
   correction.approve | correction.reject {correction_id, reason?}
   agent.status {status}   ping
@@ -203,13 +203,38 @@ class CustomerConsumer(BaseConsumer):
         return {"conversation": conversation_dict(conv, staff=False), "messages": [message_dict(m) for m in msgs]}
 
     async def cmd_message_send(self, c):
+        body = str(c.get("body", ""))[:4000]
         msg = await database_sync_to_async(services.post_customer_message)(
             self.conversation_id,
-            body=str(c.get("body", ""))[:4000],
+            body=body,
             value=value_arg(c),
             client_msg_id=client_msg_id_arg(c),
         )
+        await database_sync_to_async(self._run_triage)(body)
         return {"id": msg.id}
+
+    def _run_triage(self, text: str) -> None:
+        """Si la conversación está en modo bot, ejecuta el triaje y publica la respuesta."""
+        from apps.conversations.services import triage_process
+
+        conv = Conversation.objects.filter(pk=self.conversation_id).first()
+        if conv is None or conv.status != Conversation.Status.BOT:
+            return
+        result = triage_process(text, conv.context or {}, conversation_id=conv.id)
+        if result.updated_context is not None:
+            new_ctx = {**(conv.context or {}), **result.updated_context}
+            Conversation.objects.filter(pk=conv.id).update(context=new_ctx)
+        services.post_bot_message(conv, result.reply)
+        if result.should_escalate:
+            from django.db import transaction
+
+            with transaction.atomic():
+                fresh = Conversation.objects.select_for_update().get(pk=conv.id)
+                if fresh.bot_state != "human":
+                    services.escalate(
+                        fresh,
+                        reason=result.escalation_reason or "Triaje N1: escalado a humano",
+                    )
 
     async def cmd_typing(self, c):
         group = realtime.conv_public_group(self.conversation_id)
@@ -380,6 +405,10 @@ class AgentConsumer(BaseConsumer):
 
     async def cmd_conversation_resolve(self, c):
         conv = await database_sync_to_async(services.resolve)(int_arg(c, "conversation_id"), self.agent)
+        return {"id": conv.id}
+
+    async def cmd_conversation_close(self, c):
+        conv = await database_sync_to_async(services.close)(int_arg(c, "conversation_id"), self.agent)
         return {"id": conv.id}
 
     async def cmd_conversation_transfer(self, c):
