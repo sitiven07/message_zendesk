@@ -2,7 +2,8 @@
 
 const KEY = "wuala-desk-auth";
 
-function apiUrl(path: string) { return path; }
+const BACKEND = process.env.NEXT_PUBLIC_BACKEND_API ?? "";
+function apiUrl(path: string) { return `${BACKEND}${path}`; }
 
 interface Tokens {
   access: string;

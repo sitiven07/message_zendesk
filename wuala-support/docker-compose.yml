@@ -77,8 +77,6 @@ services:
   console:
     build: { context: ., dockerfile: apps/console/Dockerfile }
     ports: ["5175:3000"]
-    environment:
-      BACKEND_URL: "http://backend:8000"
     depends_on: [backend]
 
 volumes:
