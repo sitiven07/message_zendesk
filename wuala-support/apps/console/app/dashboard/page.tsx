@@ -1968,6 +1968,7 @@ function ViewRouter({sel,setSel}:{sel:number;setSel:(n:number)=>void}) {
    MAIN PAGE
 ══════════════════════════════════════════════════════════════════════════ */
 export default function Dashboard() {
+  const [mounted,setMounted]=useState(false);
   const [sel,setSel]=useState(0);
   const [theme,setTheme]=useState<"dark"|"light">("light");
   const [authed,setAuthed]=useState(false);
@@ -1977,7 +1978,9 @@ export default function Dashboard() {
     if(saved==="light"||saved==="dark") setTheme(saved as "dark"|"light");
     setAuthed(!!getTokens());
     if(localStorage.getItem("ih-notif-sound")==null) localStorage.setItem("ih-notif-sound","1");
+    setMounted(true);
   },[]);
+  if(!mounted) return <div style={{minHeight:"100vh",background:"#F3F7FB"}} />;
   function toggleTheme(){
     setTheme(t=>{
       const next = t==="dark"?"light":"dark";

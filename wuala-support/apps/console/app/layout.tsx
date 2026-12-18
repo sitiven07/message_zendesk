@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "OMNICANAL OS · Wuala Support",
-  description: "Ecosistema Inteligente para Procesos Sin Fricciones y Experiencia Continua",
+  title: "ihungo channel · Plataforma de soporte omnicanal",
+  description: "Ecosistema de soporte y experiencia unificada",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -17,7 +17,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           rel="stylesheet"
         />
       </head>
-      <body>{children}</body>
+      <body suppressHydrationWarning>{children}</body>
     </html>
   );
 }
