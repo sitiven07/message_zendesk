@@ -11,7 +11,7 @@ FROM node:22.12-alpine
 WORKDIR /app
 ENV NODE_ENV=production
 COPY --from=build /repo/apps/console/.next/standalone ./
-COPY --from=build /repo/apps/console/.next/static ./.next/static
-COPY --from=build /repo/apps/console/public ./public
+COPY --from=build /repo/apps/console/.next/static ./apps/console/.next/static
+COPY --from=build /repo/apps/console/public ./apps/console/public
 EXPOSE 3000
-CMD ["node", "server.js"]
+CMD ["node", "apps/console/server.js"]
