@@ -3,24 +3,24 @@
 Plataforma de soporte de Wuala (chat en tiempo real, bot con base de conocimiento, correcciones en la API de Wuala vía OpenAPI). Idioma: **español** en documentación y comunicación. Workflow BFI: estado en `bfi-docs/bfi-state.md`, bitácora en `bfi-docs/audit.md` (solo anexar).
 
 ## Estructura
-- `wuala-support/backend/`: Django 5.2 ASGI + DRF + Channels + Celery (`apps/conversations`, `apps/knowledge`, `apps/integrations`, `apps/alerts`, `apps/contracts`, `apps/omnichannel`, `apps/widgets`, `config/`). API v1 en `/api/v1/` (`config/urls_v1.py`), OpenAPI en `/api/docs/`
-- `wuala-support/apps/widget` (incluye `public/embed.js` y el bundle del iframe `vite.embed.config.ts`), `apps/agent-desk`: React + Vite · `packages/support-sdk`: cliente WS y tipos
-- `wuala-support/infra/ci/architecture-gate.sh` (AGATE) · `.gitlab-ci.yml` · `scripts/` (dev, smoke)
+- `infra/backend/`: Django 5.2 ASGI + DRF + Channels + Celery (`apps/conversations`, `apps/knowledge`, `apps/integrations`, `apps/alerts`, `apps/contracts`, `apps/omnichannel`, `apps/widgets`, `config/`). API v1 en `/api/v1/` (`config/urls_v1.py`), OpenAPI en `/api/docs/`
+- `infra/apps/widget` (incluye `public/embed.js` y el bundle del iframe `vite.embed.config.ts`), `infra/apps/agent-desk`: React + Vite · `infra/packages/support-sdk`: cliente WS y tipos
+- `infra/ci/architecture-gate.sh` (AGATE) · `.gitlab-ci.yml` · `scripts/` (dev, smoke)
 - `bfi-docs/`: documentación (nunca código) · `wuala-support.bak-20261216/`: respaldo previo al hardening (no tocar)
 - Repositorio git (P9 reemplazada en amendment-1): remoto `origin` = https://github.com/sitiven07/message_zendesk.git, rama `main`. Se hace commit + push antes de presentar cada puerta de aprobación. `.bfi/`, `.claude/` y el respaldo quedan fuera (.gitignore). Nunca subir `.env`/`.env.local`.
 
-## Comandos verificados (desde `wuala-support/`, Windows)
+## Comandos verificados (desde `message_zendesk/`, Windows)
 ```powershell
-.\scripts\dev.ps1 setup                          # venv + deps con hashes + npm + migrate + demo
-.\scripts\dev.ps1 run                            # :8000 backend · :5173 widget · :5174 panel (ana / wuala1234)
-cd backend; .venv\Scripts\python -m pytest -q    # 446 tests (Postgres+Redis: TEST_DATABASE_URL y TEST_REDIS_URL)
-cd backend; .venv\Scripts\python -m coverage run -m pytest -q; .venv\Scripts\python ..\scripts\coverage_gate.py   # NFR-M5
-npm test                                         # Vitest, 78 tests (umbral 100 % ramas; embed.js < 5 KB)
-backend\.venv\Scripts\python scripts\smoke_e2e.py   # E2E real, 19 escenarios
-backend\.venv\Scripts\python scripts\bt_smoke.py     # BT-SMOKE de un stack levantado (compose: 25; dev: --rabbit "")
-sh infra/ci/architecture-gate.sh                 # AGATE, < 1 s
+.\scripts\dev.ps1 setup                                   # venv + deps con hashes + npm + migrate + demo
+.\scripts\dev.ps1 run                                     # :8000 backend · :5173 widget · :5174 panel (ana / wuala1234)
+cd infra\backend; ..\..\infra\backend\.venv\Scripts\python -m pytest -q    # 446 tests (Postgres+Redis: TEST_DATABASE_URL y TEST_REDIS_URL)
+cd infra\backend; .venv\Scripts\python -m coverage run -m pytest -q; .venv\Scripts\python ..\..\scripts\coverage_gate.py   # NFR-M5
+npm test                                                  # Vitest, 78 tests (umbral 100 % ramas; embed.js < 5 KB)
+infra\backend\.venv\Scripts\python scripts\smoke_e2e.py  # E2E real, 19 escenarios
+infra\backend\.venv\Scripts\python scripts\bt_smoke.py    # BT-SMOKE de un stack levantado (compose: 25; dev: --rabbit "")
+sh infra/ci/architecture-gate.sh                          # AGATE, < 1 s
 npm run build; npm run lint; npm run format:check; npm run typecheck
-cd backend; .venv\Scripts\python -m ruff check . ..\scripts; .venv\Scripts\python -m ruff format --check . ..\scripts
+cd infra\backend; .venv\Scripts\python -m ruff check . ..\..\scripts; .venv\Scripts\python -m ruff format --check . ..\..\scripts
 ```
 Linux/macOS: `make dev-setup`, `make dev`, `make test`, `make lint`, `make smoke`, `make gate`, `make lock`.
 
@@ -44,5 +44,5 @@ Antes de CUALQUIER etapa, si el turno arrancó con un resumen:
 2. Carga las reglas de las extensiones activas aplicables a la etapa.
 3. Toda puerta de Construction exige el resumen compliant/non-compliant/N/A por regla.
    - Extensiones activas: Security Baseline (todas) · Django REST (Api solo /api/v1, Sec, Async, Model) · Async Integration (A, B, C, D) · Integrations (A INT-WHK, B INT-OUT, C) · Frontend (B, C) · PBT parcial (02, 03, 07, 08, 09)
-   - Gate AGATE: wuala-support/infra/ci/architecture-gate.sh
+   - Gate AGATE: infra/ci/architecture-gate.sh
    - Mandatos transversales (cada puerta): CONSEQ · BT-SMOKE · resto en bfi-state.md → ## Enforcement

@@ -4,7 +4,7 @@
 #   scripts/dev.sh run     → backend :8000 + widget :5173 + panel :5174 (Ctrl+C detiene todo)
 set -eu
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
-VENV="$ROOT/backend/.venv"
+VENV="$ROOT/infra/backend/.venv"
 PY="$VENV/bin/python"
 
 load_env() {
@@ -18,17 +18,17 @@ load_env() {
 setup() {
   [ -x "$PY" ] || python3 -m venv "$VENV"
   "$PY" -m pip install -q --upgrade pip
-  "$PY" -m pip install -q --require-hashes -r "$ROOT/backend/requirements-dev.txt"
+  "$PY" -m pip install -q --require-hashes -r "$ROOT/infra/backend/requirements-dev.txt"
   (cd "$ROOT" && npm install --no-audit --no-fund)
   load_env
-  (cd "$ROOT/backend" && "$PY" manage.py migrate --noinput && "$PY" manage.py seed_support --demo)
+  (cd "$ROOT/infra/backend" && "$PY" manage.py migrate --noinput && "$PY" manage.py seed_support --demo)
   echo "Listo. Ejecuta: scripts/dev.sh run"
 }
 
 run() {
   load_env
   trap 'kill 0' INT TERM EXIT
-  (cd "$ROOT/backend" && "$PY" -m uvicorn config.asgi:application --reload --port 8000) &
+  (cd "$ROOT/infra/backend" && "$PY" -m uvicorn config.asgi:application --reload --port 8000) &
   (cd "$ROOT" && npm run dev:widget) &
   (cd "$ROOT" && npm run dev:desk) &
   echo "Widget http://localhost:5173 · Panel http://localhost:5174 (ana / wuala1234) · Admin http://localhost:8000/admin"

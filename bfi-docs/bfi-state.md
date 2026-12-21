@@ -1,14 +1,14 @@
 # BFI State
 
 ## Actualizaciones
-- **Última comprobación**: 2026-12-17T17:30:00Z
+- **Última comprobación**: 2026-12-21T00:00:00Z
 - **Versión instalada**: 0.34.0
-- **Última versión conocida en origen**: v0.35.0
-- **Resultado**: disponible v0.35.0
+- **Última versión conocida en origen**: v0.34.0
+- **Resultado**: al-día
 
 ## Perfil de Usuario
-- **Nombre/Nickname**: Harold Sanchez
-- **Registrado**: 2026-12-16T20:43:44Z
+- **Nombre/Nickname**: Juan
+- **Registrado**: 2026-12-21T00:06:00Z
 
 ## Project Information
 - **Project**: wuala-support

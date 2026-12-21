@@ -2,7 +2,7 @@
 Gate de cobertura por archivo (NFR-M5). Lee `.coverage` (coverage run con branch=true)
 y falla si algún archivo crítico queda bajo su umbral (líneas + ramas combinadas).
 
-Uso (desde backend/):  python -m coverage run -m pytest -q && python ../scripts/coverage_gate.py
+Uso (desde infra/backend/):  python -m coverage run -m pytest -q && python ../../scripts/coverage_gate.py
 """
 
 from __future__ import annotations

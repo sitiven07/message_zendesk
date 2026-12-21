@@ -5,7 +5,7 @@
 param([ValidateSet("setup", "run", "lan")][string]$Command = "run")
 $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent $PSScriptRoot
-$Venv = Join-Path $Root "backend\.venv"
+$Venv = Join-Path $Root "infra\backend\.venv"
 $Py = Join-Path $Venv "Scripts\python.exe"
 
 function Import-LocalEnv {
@@ -21,10 +21,10 @@ function Import-LocalEnv {
 if ($Command -eq "setup") {
     if (-not (Test-Path $Py)) { python -m venv $Venv }
     & $Py -m pip install -q --upgrade pip
-    & $Py -m pip install -q --require-hashes -r (Join-Path $Root "backend\requirements-dev.txt")
+    & $Py -m pip install -q --require-hashes -r (Join-Path $Root "infra\backend\requirements-dev.txt")
     Push-Location $Root; npm install --no-audit --no-fund; Pop-Location
     Import-LocalEnv
-    Push-Location (Join-Path $Root "backend")
+    Push-Location (Join-Path $Root "infra\backend")
     & $Py manage.py migrate --noinput
     & $Py manage.py seed_support --demo
     Pop-Location
@@ -38,7 +38,7 @@ if ($Command -eq "lan") {
     $ip = (Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.PrefixOrigin -eq "Dhcp" -or ($_.PrefixOrigin -eq "Manual" -and $_.IPAddress -notmatch "^127\." -and $_.IPAddress -notmatch "^169\.254\.") } | Select-Object -First 1).IPAddress
     if (-not $ip) { $ip = "192.168.8.235" }
     Write-Host "LAN: http://$ip`:8000 (backend) · http://$ip`:5173 (widget) · http://$ip`:5174 (panel)"
-    $backend = Start-Process -PassThru -NoNewWindow -WorkingDirectory (Join-Path $Root "backend") -FilePath $Py `
+    $backend = Start-Process -PassThru -NoNewWindow -WorkingDirectory (Join-Path $Root "infra\backend") -FilePath $Py `
         -ArgumentList "-m", "uvicorn", "config.asgi:application", "--reload", "--host", "0.0.0.0", "--port", "8000"
     $widget = Start-Process -PassThru -NoNewWindow -WorkingDirectory $Root -FilePath "npm.cmd" -ArgumentList "run", "dev:widget:lan"
     $desk = Start-Process -PassThru -NoNewWindow -WorkingDirectory $Root -FilePath "npm.cmd" -ArgumentList "run", "dev:desk:lan"
@@ -48,7 +48,7 @@ if ($Command -eq "lan") {
     exit 0
 }
 
-$backend = Start-Process -PassThru -NoNewWindow -WorkingDirectory (Join-Path $Root "backend") -FilePath $Py `
+$backend = Start-Process -PassThru -NoNewWindow -WorkingDirectory (Join-Path $Root "infra\backend") -FilePath $Py `
     -ArgumentList "-m", "uvicorn", "config.asgi:application", "--reload", "--port", "8000"
 $widget = Start-Process -PassThru -NoNewWindow -WorkingDirectory $Root -FilePath "npm.cmd" -ArgumentList "run", "dev:widget"
 $desk = Start-Process -PassThru -NoNewWindow -WorkingDirectory $Root -FilePath "npm.cmd" -ArgumentList "run", "dev:desk"

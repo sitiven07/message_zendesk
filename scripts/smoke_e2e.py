@@ -34,7 +34,7 @@ from websockets.exceptions import ConnectionClosed
 from websockets.sync.client import connect
 
 ROOT = Path(__file__).resolve().parent.parent
-BACKEND = ROOT / "backend"
+BACKEND = ROOT / "infra" / "backend"
 PASSWORD = "wuala1234"  # noqa: S105 - credencial de los usuarios DEMO locales
 TIMEOUT = 15
 # U2: valores de prueba del smoke (no son credenciales reales).

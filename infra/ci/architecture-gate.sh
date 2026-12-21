@@ -22,7 +22,7 @@ if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
 
 ROOT = Path(sys.argv[1]).resolve()
-BACKEND = ROOT / "backend"
+BACKEND = ROOT / "infra" / "backend"
 APPS = BACKEND / "apps"
 SETTINGS = BACKEND / "config"
 failures = 0
@@ -259,10 +259,10 @@ report("AGATE-17", "toda tarea enrutada a una cola", tasks, unrouted)
 # ------------------------------------------------------------------ frontend (FE-QA-06 adaptado)
 vitest = ROOT / "vitest.config.ts"
 FE_PURE = (
-    "packages/support-sdk/src/messages.ts",
-    "apps/agent-desk/src/store.ts",
-    "apps/widget/src/theme.ts",  # U2
-    "apps/widget/src/embedBridge.ts",  # U2: seguridad del postMessage
+    "infra/packages/support-sdk/src/messages.ts",
+    "infra/apps/agent-desk/src/store.ts",
+    "infra/apps/widget/src/theme.ts",  # U2
+    "infra/apps/widget/src/embedBridge.ts",  # U2: seguridad del postMessage
 )
 fe_targets = [p for p in (vitest, *(ROOT / m for m in FE_PURE)) if p.exists()]
 fe_problems = []
@@ -272,15 +272,15 @@ if vitest.exists():
         if not re.search(re.escape(mod) + r'"\s*:\s*\{[^}]*branches:\s*100', cfg):
             fe_problems.append(f"vitest.config.ts: falta umbral branches:100 para {mod}")
 for test in (
-    "packages/support-sdk/src/messages.test.ts",
-    "apps/agent-desk/src/store.test.ts",
-    "apps/agent-desk/src/api.test.ts",
-    "apps/widget/src/embedBridge.test.ts",
-    "apps/widget/src/embed.test.ts",
+    "infra/packages/support-sdk/src/messages.test.ts",
+    "infra/apps/agent-desk/src/store.test.ts",
+    "infra/apps/agent-desk/src/api.test.ts",
+    "infra/apps/widget/src/embedBridge.test.ts",
+    "infra/apps/widget/src/embed.test.ts",
 ):
     if not (ROOT / test).exists():
         fe_problems.append(f"falta {test}")
-api_test = ROOT / "apps/agent-desk/src/api.test.ts"
+api_test = ROOT / "infra/apps/agent-desk/src/api.test.ts"
 if api_test.exists() and "msw" not in api_test.read_text("utf-8"):
     fe_problems.append("api.test.ts no usa MSW (HTTP real prohibido)")
 report(

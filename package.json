@@ -2,8 +2,8 @@
   "name": "wuala-support",
   "private": true,
   "workspaces": [
-    "packages/*",
-    "apps/*"
+    "infra/packages/*",
+    "infra/apps/*"
   ],
   "engines": {
     "node": ">=18.18"

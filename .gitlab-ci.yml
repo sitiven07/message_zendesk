@@ -12,7 +12,7 @@ variables:
   image: python:3.12.8-slim
   cache: { key: pip-$CI_COMMIT_REF_SLUG, paths: [.cache/pip] }
   before_script:
-    - cd backend
+    - cd infra/backend
     - pip install --require-hashes -r requirements-dev.txt
 
 .node:
@@ -26,8 +26,8 @@ lint:backend:
   extends: .python
   stage: lint
   script:
-    - ruff check . ../scripts
-    - ruff format --check . ../scripts
+    - ruff check . ../../scripts
+    - ruff format --check . ../../scripts
     - DJANGO_SETTINGS_MODULE=config.settings_test python manage.py makemigrations --check --dry-run
 
 lint:frontend:
@@ -49,10 +49,10 @@ test:backend:
   extends: .python
   stage: test
   script:
-    - coverage run -m pytest -q --junitxml=../junit-backend.xml
+    - coverage run -m pytest -q --junitxml=../../junit-backend.xml
     - coverage report
-    - python ../scripts/coverage_gate.py # NFR-M5: umbral por archivo crítico
-    - coverage xml -o ../coverage-backend.xml
+    - python ../../scripts/coverage_gate.py # NFR-M5: umbral por archivo crítico
+    - coverage xml -o ../../coverage-backend.xml
   coverage: '/^TOTAL.*\s(\d+(?:\.\d+)?)%/'
   artifacts:
     when: always
@@ -82,7 +82,7 @@ smoke:e2e:
   extends: .python
   stage: test
   script:
-    - cd .. && python scripts/smoke_e2e.py
+    - cd ../.. && python scripts/smoke_e2e.py
 
 # ------------------------------------------------------------------ build
 build:frontend:
@@ -91,7 +91,7 @@ build:frontend:
   script:
     - npm run build
   artifacts:
-    paths: [apps/widget/dist, apps/agent-desk/dist]
+    paths: [infra/apps/widget/dist, infra/apps/agent-desk/dist]
     expire_in: 1 week
 
 # ------------------------------------------------------------------ security
