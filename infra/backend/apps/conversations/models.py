@@ -133,3 +133,65 @@ class CannedResponse(models.Model):
 
     def __str__(self):
         return f"/{self.shortcut}"
+
+
+class Ticket(models.Model):
+    """Ticket de soporte con trazabilidad completa."""
+
+    class Status(models.TextChoices):
+        OPEN = "open", "Abierto"
+        IN_PROGRESS = "in_progress", "En progreso"
+        PENDING = "pending", "Pendiente"
+        RESOLVED = "resolved", "Resuelto"
+        CLOSED = "closed", "Cerrado"
+
+    class Priority(models.IntegerChoices):
+        LOW = 1, "Baja"
+        MEDIUM = 2, "Media"
+        HIGH = 3, "Alta"
+        URGENT = 4, "Urgente"
+
+    title = models.CharField(max_length=255)
+    description = models.TextField(blank=True)
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.OPEN)
+    priority = models.IntegerField(choices=Priority.choices, default=Priority.MEDIUM)
+    conversation = models.ForeignKey(
+        Conversation, null=True, blank=True, on_delete=models.SET_NULL, related_name="tickets"
+    )
+    assigned_to = models.ForeignKey(
+        "accounts.Agent", null=True, blank=True, on_delete=models.SET_NULL, related_name="assigned_tickets"
+    )
+    created_by = models.ForeignKey(
+        "accounts.Agent", null=True, blank=True, on_delete=models.SET_NULL, related_name="created_tickets"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    resolved_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["status", "priority", "created_at"], name="ticket_queue_idx"),
+            models.Index(fields=["assigned_to", "status"], name="ticket_agent_idx"),
+        ]
+
+    def __str__(self):
+        return f"#{self.pk} {self.title}"
+
+
+class TicketNote(models.Model):
+    """Nota o comentario interno en un ticket."""
+
+    ticket = models.ForeignKey(Ticket, on_delete=models.CASCADE, related_name="notes")
+    author = models.ForeignKey(
+        "accounts.Agent", null=True, blank=True, on_delete=models.SET_NULL, related_name="ticket_notes"
+    )
+    body = models.TextField()
+    is_internal = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["id"]
+
+    def __str__(self):
+        return f"note#{self.pk} ticket={self.ticket_id}"

@@ -4,6 +4,7 @@ from django.urls import path
 
 from apps.alerts import api_v1 as alerts
 from apps.contracts import api_v1 as contracts
+from apps.conversations import api_v1 as tickets
 from apps.integrations import api_v1 as integrations
 from apps.omnichannel import api_v1 as channels
 from apps.widgets import api_v1 as widgets
@@ -60,4 +61,8 @@ urlpatterns = [
     path("widgets/<int:pk>/versions", widgets.WidgetVersionsView.as_view(), name="v1-widget-versions"),
     path("widget/<str:key>/config", widgets.PublicConfigView.as_view(), name="v1-widget-config"),
     path("ops/metrics", integrations.OpsMetricsView.as_view(), name="v1-ops-metrics"),
+    # Tickets de soporte
+    path("tickets/", tickets.TicketListView.as_view(), name="v1-tickets"),
+    path("tickets/<int:pk>/", tickets.TicketDetailView.as_view(), name="v1-ticket"),
+    path("tickets/<int:pk>/notes/", tickets.TicketNotesView.as_view(), name="v1-ticket-notes"),
 ]

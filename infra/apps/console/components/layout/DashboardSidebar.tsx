@@ -3,17 +3,22 @@ import { NAV_LABELS } from "../../constants/navigation";
 import { IhungoLogo } from "../ui/IhungoLogo";
 
 const NAV_ICONS = [
-  IC.grid, IC.wave, IC.user, IC.msg, IC.bot,
-  IC.agent, IC.chart, IC.link, IC.embed, IC.cog,
+  IC.grid, IC.wave, IC.user, IC.msg, IC.ticket,
+  IC.bot, IC.agent, IC.chart, IC.link, IC.embed, IC.cog,
 ];
 
 export function DashboardSidebar({
   sel,
   setSel,
+  visibleIndices,
 }: {
   sel: number;
   setSel: (n: number) => void;
+  visibleIndices?: readonly number[];
 }) {
+  const items = NAV_LABELS.map((label, i) => ({ label, i }))
+    .filter(({ i }) => !visibleIndices || visibleIndices.includes(i));
+
   return (
     <nav
       style={{
@@ -25,9 +30,10 @@ export function DashboardSidebar({
         flexDirection: "column",
         paddingTop: 24,
         gap: 2,
+        overflowY: "auto",
       }}
     >
-      {NAV_LABELS.map((label, i) => (
+      {items.map(({ label, i }) => (
         <button
           key={i}
           onClick={() => setSel(i)}
@@ -63,6 +69,7 @@ export function DashboardSidebar({
         </button>
       ))}
 
+
       <div
         style={{
           marginTop: "auto",
@@ -93,7 +100,7 @@ export function DashboardSidebar({
           <span style={{ fontSize: 11, color: "#10B981", fontWeight: 600 }}>Sistema operativo</span>
         </div>
         <button
-          onClick={() => setSel(9)}
+          onClick={() => setSel(10)}
           style={{
             width: "100%",
             display: "flex",

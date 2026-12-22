@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { getTokens } from "../../lib/api";
-import { NAV_LABELS } from "../../constants/navigation";
+import { getTokens, api } from "../../lib/api";
+import { NAV_LABELS, ROLE_NAV } from "../../constants/navigation";
 import { IC } from "../../constants/icons";
 import { IhungoLogo } from "../../components/ui/IhungoLogo";
 import { Clock } from "../../components/layout/Clock";
@@ -12,6 +12,7 @@ import { PanelView } from "../../components/views/PanelView";
 import { ChannelsView } from "../../components/views/ChannelsView";
 import { ClientsView } from "../../components/views/ClientsView";
 import { ConversationsView } from "../../components/views/ConversationsView";
+import { TicketsView } from "../../components/views/TicketsView";
 import { BotView } from "../../components/views/BotView";
 import { AgentsView } from "../../components/views/AgentsView";
 import { ReportsView } from "../../components/views/ReportsView";
@@ -27,21 +28,23 @@ function ViewRouter({ sel, setSel }: { sel: number; setSel: (n: number) => void 
     case 1:  return <ChannelsView />;
     case 2:  return <ClientsView />;
     case 3:  return <ConversationsView />;
-    case 4:  return <BotView />;
-    case 5:  return <AgentsView />;
-    case 6:  return <ReportsView />;
-    case 7:  return <IntegrationsView />;
-    case 8:  return <WidgetView />;
-    case 9:  return <SettingsView setSel={setSel} />;
+    case 4:  return <TicketsView />;
+    case 5:  return <BotView />;
+    case 6:  return <AgentsView />;
+    case 7:  return <ReportsView />;
+    case 8:  return <IntegrationsView />;
+    case 9:  return <WidgetView />;
+    case 10: return <SettingsView setSel={setSel} />;
     default: return <PanelView />;
   }
 }
 
 export default function Dashboard() {
-  const [mounted, setMounted] = useState(false);
-  const [sel, setSel]         = useState(0);
-  const [theme, setTheme]     = useState<Theme>("light");
-  const [authed, setAuthed]   = useState(false);
+  const [mounted, setMounted]   = useState(false);
+  const [sel, setSel]           = useState(0);
+  const [theme, setTheme]       = useState<Theme>("light");
+  const [authed, setAuthed]     = useState(false);
+  const [userRole, setUserRole] = useState<"admin" | "operator">("admin");
 
   useEffect(() => {
     const saved = localStorage.getItem("ih-theme");
@@ -50,6 +53,20 @@ export default function Dashboard() {
     if (localStorage.getItem("ih-notif-sound") == null) localStorage.setItem("ih-notif-sound", "1");
     setMounted(true);
   }, []);
+
+  // Fetch role after auth
+  useEffect(() => {
+    if (!authed) return;
+    api<{ agent: { role: "admin" | "operator" } | null }>("/api/auth/me/")
+      .then(d => {
+        const role = d.agent?.role ?? "operator";
+        setUserRole(role);
+        // Si es operador y está en una sección no permitida, ir a Conversaciones
+        if (role === "operator" && !ROLE_NAV.operator.includes(sel)) setSel(3);
+      })
+      .catch(() => {});
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authed]);
 
   if (!mounted) return <div style={{ minHeight: "100vh", background: "#F3F7FB" }} />;
 
@@ -143,7 +160,7 @@ export default function Dashboard() {
 
           {/* BODY */}
           <div style={{ display: "flex", flex: 1, overflow: "hidden" }}>
-            <DashboardSidebar sel={sel} setSel={setSel} />
+            <DashboardSidebar sel={sel} setSel={setSel} visibleIndices={ROLE_NAV[userRole]} />
             <main style={{ flex: 1, overflowY: sel === 3 ? "hidden" : "auto", display: "flex", flexDirection: "column" }}>
               <ViewRouter sel={sel} setSel={setSel} />
             </main>

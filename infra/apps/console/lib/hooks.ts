@@ -172,6 +172,90 @@ export function useMessages(convId: number | null) {
   return { msgs, loading };
 }
 
+/* ── Me (/api/auth/me/) ─────────────────────────────────────────────────── */
+export interface MeAgent {
+  id: number;
+  level: number;
+  status: string;
+  is_supervisor: boolean;
+  role: "admin" | "operator";
+}
+
+export interface MeData {
+  username: string;
+  name: string;
+  agent: MeAgent | null;
+}
+
+export function useMe() {
+  return useFetch<MeData>("/api/auth/me/");
+}
+
+/* ── Tickets (/api/v1/tickets/) ─────────────────────────────────────────── */
+export interface TicketItem {
+  id: number;
+  title: string;
+  description: string;
+  status: string;
+  status_label: string;
+  priority: number;
+  priority_label: string;
+  conversation_id: number | null;
+  assigned_to: number | null;
+  assigned_to_name: string | null;
+  created_by: number | null;
+  created_by_name: string | null;
+  created_at: string;
+  updated_at: string;
+  resolved_at: string | null;
+}
+
+export interface TicketNote {
+  id: number;
+  body: string;
+  is_internal: boolean;
+  author: number | null;
+  author_name: string | null;
+  created_at: string;
+}
+
+export function useTickets(statusFilter?: string) {
+  const path = statusFilter ? `/api/v1/tickets/?status=${statusFilter}` : "/api/v1/tickets/";
+  return useFetch<TicketItem[]>(path, [statusFilter]);
+}
+
+export function useTicketNotes(ticketId: number | null) {
+  const path = ticketId ? `/api/v1/tickets/${ticketId}/notes/` : null;
+  const [notes, setNotes] = useState<TicketNote[]>([]);
+  const [loading, setLoading] = useState(false);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    if (!path) { setNotes([]); return; }
+    setLoading(true);
+    api<TicketNote[]>(path)
+      .then(d => { if (mounted.current) { setNotes(Array.isArray(d) ? d : []); setLoading(false); } })
+      .catch(() => { if (mounted.current) setLoading(false); });
+    return () => { mounted.current = false; };
+  }, [path]);
+  return { notes, loading };
+}
+
+/* ── Auth agents (/api/auth/agents/) ───────────────────────────────────── */
+export interface AuthAgent {
+  id: number;
+  name: string;
+  username: string;
+  status: string;
+  level: number;
+  role: "admin" | "operator";
+  is_supervisor: boolean;
+}
+
+export function useAuthAgents() {
+  return useFetch<AuthAgent[]>("/api/auth/agents/");
+}
+
 /* ── helpers ─────────────────────────────────────────────────────────────── */
 export function extractList<T>(raw: { results?: T[]; count?: number } | T[] | null): T[] {
   if (!raw) return [];
